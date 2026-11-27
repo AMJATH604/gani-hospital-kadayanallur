@@ -1,0 +1,112 @@
+import path from "path";
+import { buildConfig } from "payload";
+import { sqliteAdapter } from "@payloadcms/db-sqlite";
+import { postgresAdapter } from "@payloadcms/db-postgres";
+import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import { s3Storage } from "@payloadcms/storage-s3";
+import sharp from "sharp";
+
+// Collections
+import { Users } from "@/collections/Users";
+import { Media } from "@/collections/Media";
+import { Doctors } from "@/collections/Doctors";
+import { Departments } from "@/collections/Departments";
+import { Services } from "@/collections/Services";
+import { Appointments } from "@/collections/Appointments";
+import { Testimonials } from "@/collections/Testimonials";
+import { Gallery } from "@/collections/Gallery";
+import { BlogPosts } from "@/collections/BlogPosts";
+import { ContactMessages } from "@/collections/ContactMessages";
+
+// Globals
+import { SiteSettings } from "@/globals/SiteSettings";
+import { Navigation } from "@/globals/Navigation";
+import { AboutPage } from "@/globals/AboutPage";
+
+const databaseUri = process.env.DATABASE_URI || "file:./gani-hospital.db";
+const isPostgres =
+  databaseUri.startsWith("postgres://") || databaseUri.startsWith("postgresql://");
+
+// Supabase Storage (S3-compatible) / generic S3 configuration for production (Vercel)
+const s3Bucket = process.env.S3_BUCKET || process.env.SUPABASE_STORAGE_BUCKET || "";
+const s3Endpoint = process.env.S3_ENDPOINT || process.env.SUPABASE_S3_ENDPOINT || "";
+const s3Region = process.env.S3_REGION || process.env.SUPABASE_S3_REGION || "ap-south-1";
+const s3AccessKey =
+  process.env.S3_ACCESS_KEY_ID || process.env.SUPABASE_S3_ACCESS_KEY_ID || "";
+const s3SecretKey =
+  process.env.S3_SECRET_ACCESS_KEY || process.env.SUPABASE_S3_SECRET_ACCESS_KEY || "";
+
+const hasS3Storage = Boolean(s3Bucket && s3Endpoint && s3AccessKey && s3SecretKey);
+
+export default buildConfig({
+  admin: {
+    user: Users.slug,
+    meta: {
+      titleSuffix: " — Gani Hospital Admin",
+      icons: [{ url: "/favicon.ico" }],
+    },
+    components: {
+      graphics: {
+        Logo: "@/components/admin/AdminLogo",
+        Icon: "@/components/admin/AdminIcon",
+      },
+      beforeDashboard: ["@/components/admin/DashboardBanner"],
+    },
+  },
+
+  collections: [
+    Users,
+    Media,
+    Doctors,
+    Departments,
+    Services,
+    Appointments,
+    Testimonials,
+    Gallery,
+    BlogPosts,
+    ContactMessages,
+  ],
+
+  globals: [SiteSettings, Navigation, AboutPage],
+
+  plugins: [
+    s3Storage({
+      enabled: hasS3Storage,
+      collections: {
+        media: true,
+      },
+      bucket: s3Bucket,
+      config: {
+        endpoint: s3Endpoint,
+        region: s3Region,
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: s3AccessKey,
+          secretAccessKey: s3SecretKey,
+        },
+      },
+    }),
+  ],
+
+  editor: lexicalEditor(),
+
+  secret: process.env.PAYLOAD_SECRET || "gani-hospital-dev-secret-change-in-production",
+
+  typescript: {
+    outputFile: path.resolve(__dirname, "payload-types.ts"),
+  },
+
+  db: isPostgres
+    ? postgresAdapter({
+        pool: {
+          connectionString: databaseUri,
+        },
+      })
+    : sqliteAdapter({
+        client: {
+          url: databaseUri,
+        },
+      }),
+
+  sharp,
+});

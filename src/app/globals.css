@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+/* ============================================
+   GANI HOSPITAL — Design System
+   ============================================ */
+
+@theme inline {
+  /* Brand Colors */
+  --color-primary: #1B3C87;
+  --color-primary-dark: #0D2756;
+  --color-primary-light: #E8EDF7;
+  --color-accent: #D42B2B;
+  --color-accent-hover: #B82424;
+  --color-warm-white: #FAFAF8;
+  --color-cream: #FFF8F0;
+  --color-blush: #FDE8E8;
+  --color-sage: #4CAF7D;
+
+  /* Semantic Colors */
+  --color-background: #FAFAF8;
+  --color-foreground: #1A1A2E;
+  --color-muted: #64748B;
+  --color-border: #E2E8F0;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #1A1A2E;
+
+  /* Typography */
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-heading: "DM Sans", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+}
+
+/* ============================================
+   Base Styles
+   ============================================ */
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body);
+  line-height: 1.7;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ============================================
+   Typography Utilities
+   ============================================ */
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+/* ============================================
+   Section Containers
+   ============================================ */
+
+.section-padding {
+  padding-top: 4rem;
+  padding-bottom: 4rem;
+}
+
+@media (min-width: 768px) {
+  .section-padding {
+    padding-top: 6rem;
+    padding-bottom: 6rem;
+  }
+}
+
+.container-custom {
+  max-width: 80rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .container-custom {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .container-custom {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+/* ============================================
+   WhatsApp Floating Button Pulse
+   ============================================ */
+
+@keyframes whatsapp-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 15px rgba(37, 211, 102, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
+  }
+}
+
+.whatsapp-pulse {
+  animation: whatsapp-pulse 2s infinite;
+}
+
+/* ============================================
+   Gradient Overlays
+   ============================================ */
+
+.hero-gradient {
+  background: linear-gradient(
+    135deg,
+    rgba(13, 39, 86, 0.88) 0%,
+    rgba(27, 60, 135, 0.65) 50%,
+    rgba(27, 60, 135, 0.45) 100%
+  );
+}
+
+/* ============================================
+   Custom Scrollbar
+   ============================================ */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAFAF8;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1B3C87;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0D2756;
+}
+
+/* ============================================
+   Selection Color
+   ============================================ */
+
+::selection {
+  background: #E8EDF7;
+  color: #0D2756;
+}
