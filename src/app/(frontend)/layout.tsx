@@ -6,6 +6,8 @@ import WhatsAppButton from "@/components/layout/WhatsAppButton";
 import { getHospitalSchema } from "@/lib/schema";
 import { getPublicSiteSettings } from "@/lib/site-settings";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     default: "Gani Hospital | Maternity & Child Health Care | Kadayanallur",

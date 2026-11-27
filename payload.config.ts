@@ -23,20 +23,47 @@ import { SiteSettings } from "@/globals/SiteSettings";
 import { Navigation } from "@/globals/Navigation";
 import { AboutPage } from "@/globals/AboutPage";
 
-const databaseUri = process.env.DATABASE_URI || "file:./gani-hospital.db";
+const cleanEnv = (v?: string) => (v || "").trim().replace(/^["']|["']$/g, "");
+
+const databaseUri = cleanEnv(process.env.DATABASE_URI) || "file:./gani-hospital.db";
 const isPostgres =
   databaseUri.startsWith("postgres://") || databaseUri.startsWith("postgresql://");
+const isLocalPostgres =
+  databaseUri.includes("localhost") || databaseUri.includes("127.0.0.1");
 
 // Supabase Storage (S3-compatible) / generic S3 configuration for production (Vercel)
-const s3Bucket = process.env.S3_BUCKET || process.env.SUPABASE_STORAGE_BUCKET || "";
-const s3Endpoint = process.env.S3_ENDPOINT || process.env.SUPABASE_S3_ENDPOINT || "";
-const s3Region = process.env.S3_REGION || process.env.SUPABASE_S3_REGION || "ap-south-1";
-const s3AccessKey =
-  process.env.S3_ACCESS_KEY_ID || process.env.SUPABASE_S3_ACCESS_KEY_ID || "";
-const s3SecretKey =
-  process.env.S3_SECRET_ACCESS_KEY || process.env.SUPABASE_S3_SECRET_ACCESS_KEY || "";
+const s3Bucket = cleanEnv(process.env.S3_BUCKET || process.env.SUPABASE_STORAGE_BUCKET);
+const s3Endpoint = cleanEnv(process.env.S3_ENDPOINT || process.env.SUPABASE_S3_ENDPOINT);
+const s3Region =
+  cleanEnv(process.env.S3_REGION || process.env.SUPABASE_S3_REGION) || "ap-south-1";
+const s3AccessKey = cleanEnv(
+  process.env.S3_ACCESS_KEY_ID || process.env.SUPABASE_S3_ACCESS_KEY_ID
+);
+const s3SecretKey = cleanEnv(
+  process.env.S3_SECRET_ACCESS_KEY || process.env.SUPABASE_S3_SECRET_ACCESS_KEY
+);
 
 const hasS3Storage = Boolean(s3Bucket && s3Endpoint && s3AccessKey && s3SecretKey);
+
+function getDatabaseAdapter() {
+  if (isPostgres) {
+    return postgresAdapter({
+      pool: {
+        connectionString: databaseUri,
+        max: 3,
+        idleTimeoutMillis: 10000,
+        connectionTimeoutMillis: 10000,
+        ssl: isLocalPostgres ? false : { rejectUnauthorized: false },
+      },
+    });
+  }
+
+  return sqliteAdapter({
+    client: {
+      url: databaseUri,
+    },
+  });
+}
 
 export default buildConfig({
   admin: {
@@ -96,17 +123,7 @@ export default buildConfig({
     outputFile: path.resolve(__dirname, "payload-types.ts"),
   },
 
-  db: isPostgres
-    ? postgresAdapter({
-        pool: {
-          connectionString: databaseUri,
-        },
-      })
-    : sqliteAdapter({
-        client: {
-          url: databaseUri,
-        },
-      }),
+  db: getDatabaseAdapter(),
 
   sharp,
 });
