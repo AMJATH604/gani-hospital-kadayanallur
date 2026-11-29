@@ -59,6 +59,7 @@ export default function AboutPreview({ settings, about }: AboutPreviewProps) {
                   src={aboutImage}
                   alt="Gani Hospital Maternity Home, Kadayanallur"
                   fill
+                  loading="eager"
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover"
                 />

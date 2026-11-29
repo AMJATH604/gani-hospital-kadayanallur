@@ -12,6 +12,12 @@ export const Media: CollectionConfig = {
   upload: {
     staticDir: "media",
     mimeTypes: ["image/png", "image/jpeg", "image/webp", "image/svg+xml", "image/gif"],
+    formatOptions: {
+      format: "webp",
+      options: {
+        quality: 82,
+      },
+    },
     imageSizes: [
       {
         name: "thumbnail",

@@ -45,6 +45,11 @@ const s3SecretKey = cleanEnv(
 );
 
 const hasS3Storage = Boolean(s3Bucket && s3Endpoint && s3AccessKey && s3SecretKey);
+const supabasePublicBaseUrl =
+  cleanEnv(process.env.S3_PUBLIC_URL) ||
+  (hasS3Storage && s3Endpoint.includes(".storage.supabase.co/storage/v1/s3")
+    ? `${s3Endpoint.replace(".storage.supabase.co/storage/v1/s3", ".supabase.co/storage/v1/object/public")}/${s3Bucket}`
+    : "");
 
 function getDatabaseAdapter() {
   if (isPostgres) {
@@ -101,7 +106,15 @@ export default buildConfig({
     s3Storage({
       enabled: hasS3Storage,
       collections: {
-        media: true,
+        media: supabasePublicBaseUrl
+          ? {
+              disablePayloadAccessControl: true,
+              generateFileURL: ({ filename, prefix }) => {
+                const key = prefix ? `${prefix}/${filename}` : filename;
+                return `${supabasePublicBaseUrl}/${encodeURI(key)}`;
+              },
+            }
+          : true,
       },
       bucket: s3Bucket,
       config: {
