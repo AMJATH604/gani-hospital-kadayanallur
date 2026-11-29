@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
 import { DEPARTMENTS } from "@/lib/constants";
+import type { PublicHomePage } from "@/lib/home-page";
 import { useLanguage } from "@/hooks/useLanguage";
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -24,7 +25,11 @@ const iconMap: Record<string, React.ReactNode> = {
   Ambulance: <Ambulance className="w-6 h-6" />,
 };
 
-export default function DepartmentCards() {
+interface DepartmentCardsProps {
+  home?: PublicHomePage;
+}
+
+export default function DepartmentCards({ home }: DepartmentCardsProps) {
   const { t } = useLanguage();
   const featured = DEPARTMENTS[0]; // Obstetrics & Gynecology — core specialty
   const rest = DEPARTMENTS.slice(1);
@@ -39,11 +44,13 @@ export default function DepartmentCards() {
     <section className="bg-warm-white section-padding">
       <div className="container-custom">
         <SectionHeading
-          label={t("Our Departments", "எங்கள் துறைகள்")}
-          title={t("Specialized Care for Every Need", "ஒவ்வொரு தேவைக்கும் சிறப்பு பராமரிப்பு")}
+          label={t(home?.departmentsLabel || "Our Departments", home?.departmentsLabelTa || "எங்கள் துறைகள்")}
+          title={t(home?.departmentsTitle || "Specialized Care for Every Need", home?.departmentsTitleTa || "ஒவ்வொரு தேவைக்கும் சிறப்பு பராமரிப்பு")}
           subtitle={t(
-            "From maternity to emergency care, our specialized departments are equipped with modern facilities and expert doctors.",
-            "மகப்பேறு முதல் அவசர சிகிச்சை வரை, எங்கள் சிறப்புத் துறைகள் நவீன வசதிகள் மற்றும் நிபுணர் மருத்துவர்களுடன் தயாராக உள்ளன."
+            home?.departmentsSubtitle ||
+              "From maternity to emergency care, our specialized departments are equipped with modern facilities and expert doctors.",
+            home?.departmentsSubtitleTa ||
+              "மகப்பேறு முதல் அவசர சிகிச்சை வரை, எங்கள் சிறப்புத் துறைகள் நவீன வசதிகள் மற்றும் நிபுணர் மருத்துவர்களுடன் தயாராக உள்ளன."
           )}
         />
 

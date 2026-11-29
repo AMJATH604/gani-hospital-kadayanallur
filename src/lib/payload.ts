@@ -26,6 +26,14 @@ export async function getAboutPage() {
 }
 
 /**
+ * Fetch Home / Landing page content from the Payload CMS global.
+ */
+export async function getHomePage() {
+  const payload = await getPayloadClient();
+  return payload.findGlobal({ slug: "home-page" });
+}
+
+/**
  * Fetch all active doctors, sorted by display order.
  */
 export async function getDoctors(limit = 20) {

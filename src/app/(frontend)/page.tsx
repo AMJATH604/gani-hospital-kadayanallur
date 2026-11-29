@@ -11,6 +11,7 @@ import LocationMap from "@/components/home/LocationMap";
 import { getDoctors, getTestimonials, getBlogPosts } from "@/lib/payload";
 import { getPublicSiteSettings } from "@/lib/site-settings";
 import { getPublicAboutPage } from "@/lib/about-page";
+import { getPublicHomePage } from "@/lib/home-page";
 
 export const dynamic = "force-dynamic";
 
@@ -34,15 +35,17 @@ const fallbackBlogImages = [
 ];
 
 export default async function HomePage() {
-  const [doctorsRes, testimonialsRes, blogRes, settingsRes, aboutRes] = await Promise.allSettled([
+  const [doctorsRes, testimonialsRes, blogRes, settingsRes, aboutRes, homeRes] = await Promise.allSettled([
     getDoctors(6),
     getTestimonials(true, 10),
     getBlogPosts(undefined, 3),
     getPublicSiteSettings(),
     getPublicAboutPage(),
+    getPublicHomePage(),
   ]);
   const settings = settingsRes.status === "fulfilled" ? settingsRes.value : undefined;
   const about = aboutRes.status === "fulfilled" ? aboutRes.value : undefined;
+  const home = homeRes.status === "fulfilled" ? homeRes.value : undefined;
 
   let doctors: HomeDoctorItem[] | undefined;
   if (doctorsRes.status === "fulfilled" && doctorsRes.value.length > 0) {
@@ -98,16 +101,16 @@ export default async function HomePage() {
 
   return (
     <>
-      <HeroSection settings={settings} />
-      <TrustBar />
+      <HeroSection settings={settings} home={home} />
+      <TrustBar home={home} />
       <AboutPreview settings={settings} about={about} />
-      <DepartmentCards />
-      <DoctorCarousel doctors={doctors} />
-      <WhyChooseUs />
-      <TestimonialSlider testimonials={testimonials} />
-      <CTABand settings={settings} />
-      <BlogPreview posts={blogPosts} />
-      <LocationMap settings={settings} />
+      <DepartmentCards home={home} />
+      <DoctorCarousel doctors={doctors} home={home} />
+      <WhyChooseUs home={home} />
+      <TestimonialSlider testimonials={testimonials} home={home} />
+      <CTABand settings={settings} home={home} />
+      <BlogPreview posts={blogPosts} home={home} />
+      <LocationMap settings={settings} home={home} />
     </>
   );
 }

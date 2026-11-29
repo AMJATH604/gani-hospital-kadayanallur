@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Clock, Calendar } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
+import type { PublicHomePage } from "@/lib/home-page";
 import { useLanguage } from "@/hooks/useLanguage";
 
 export interface HomeBlogPostItem {
@@ -63,9 +64,10 @@ const categoryColors: Record<string, string> = {
 
 interface BlogPreviewProps {
   posts?: HomeBlogPostItem[];
+  home?: PublicHomePage;
 }
 
-export default function BlogPreview({ posts: cmsPosts }: BlogPreviewProps) {
+export default function BlogPreview({ posts: cmsPosts, home }: BlogPreviewProps) {
   const { t } = useLanguage();
   const posts = cmsPosts && cmsPosts.length > 0 ? cmsPosts : PLACEHOLDER_POSTS;
 
@@ -76,11 +78,13 @@ export default function BlogPreview({ posts: cmsPosts }: BlogPreviewProps) {
     <section className="bg-warm-white section-padding">
       <div className="container-custom">
         <SectionHeading
-          label={t("Health Tips", "ஆரோக்கிய குறிப்புகள்")}
-          title={t("Latest Articles & Tips", "சமீபத்திய கட்டுரைகள் & ஆலோசனைகள்")}
+          label={t(home?.blogLabel || "Health Tips", home?.blogLabelTa || "ஆரோக்கிய குறிப்புகள்")}
+          title={t(home?.blogTitle || "Latest Articles & Tips", home?.blogTitleTa || "சமீபத்திய கட்டுரைகள் & ஆலோசனைகள்")}
           subtitle={t(
-            "Expert health advice from our doctors to help you through your pregnancy and parenting journey.",
-            "கர்ப்பம் மற்றும் குழந்தை வளர்ப்பு குறித்த எங்கள் மருத்துவர்களின் ஆலோசனைகள்."
+            home?.blogSubtitle ||
+              "Expert health advice from our doctors to help you through your pregnancy and parenting journey.",
+            home?.blogSubtitleTa ||
+              "கர்ப்பம் மற்றும் குழந்தை வளர்ப்பு குறித்த எங்கள் மருத்துவர்களின் ஆலோசனைகள்."
           )}
         />
 

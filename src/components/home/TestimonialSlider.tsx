@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, Star } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
+import type { PublicHomePage } from "@/lib/home-page";
 import { useLanguage } from "@/hooks/useLanguage";
 
 export interface HomeTestimonialItem {
@@ -43,10 +44,12 @@ const PLACEHOLDER_TESTIMONIALS: HomeTestimonialItem[] = [
 
 interface TestimonialSliderProps {
   testimonials?: HomeTestimonialItem[];
+  home?: PublicHomePage;
 }
 
 export default function TestimonialSlider({
   testimonials: cmsTestimonials,
+  home,
 }: TestimonialSliderProps) {
   const { t } = useLanguage();
   const [current, setCurrent] = useState(0);
@@ -76,7 +79,8 @@ export default function TestimonialSlider({
     <section className="bg-card section-padding overflow-hidden">
       <div className="container-custom">
         <SectionHeading
-          title={t("What our patients say", "எங்கள் நோயாளிகள் என்ன சொல்கிறார்கள்")}
+          label={t(home?.testimonialsLabel || "Patient Stories", home?.testimonialsLabelTa || "நோயாளிகள் கருத்து")}
+          title={t(home?.testimonialsTitle || "What our patients say", home?.testimonialsTitleTa || "எங்கள் நோயாளிகள் என்ன சொல்கிறார்கள்")}
           subtitle={t(
             "Real stories from mothers who trusted us with their most precious moments.",
             "எங்களை நம்பிய தாய்மார்களின் உண்மையான அனுபவங்கள்."

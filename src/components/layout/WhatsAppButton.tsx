@@ -1,14 +1,14 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import { HOSPITAL } from "@/lib/constants";
+import { formatWhatsAppNumber, HOSPITAL } from "@/lib/constants";
 
 interface WhatsAppButtonProps {
   whatsapp?: string;
 }
 
 export default function WhatsAppButton({ whatsapp }: WhatsAppButtonProps) {
-  const number = whatsapp || HOSPITAL.whatsapp;
+  const number = formatWhatsAppNumber(whatsapp, HOSPITAL.whatsapp);
   const message = encodeURIComponent(
     `Hello! I'd like to know more about Gani Hospital services.`
   );

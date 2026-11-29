@@ -2,19 +2,21 @@
 
 import { Phone, MessageCircle } from "lucide-react";
 import { motion } from "framer-motion";
-import { HOSPITAL } from "@/lib/constants";
+import { formatWhatsAppNumber, HOSPITAL } from "@/lib/constants";
 import type { PublicSiteSettings } from "@/lib/site-settings";
+import type { PublicHomePage } from "@/lib/home-page";
 import ScrollReveal from "@/components/shared/ScrollReveal";
 import { useLanguage } from "@/hooks/useLanguage";
 
 interface CTABandProps {
   settings?: PublicSiteSettings;
+  home?: PublicHomePage;
 }
 
-export default function CTABand({ settings }: CTABandProps) {
+export default function CTABand({ settings, home }: CTABandProps) {
   const { t } = useLanguage();
   const emergencyPhone = settings?.emergencyPhone || HOSPITAL.emergencyPhone;
-  const whatsapp = settings?.whatsapp || HOSPITAL.whatsapp;
+  const whatsapp = formatWhatsAppNumber(settings?.whatsapp, settings?.phone || HOSPITAL.whatsapp);
 
   return (
     <section className="relative overflow-hidden">
@@ -33,12 +35,14 @@ export default function CTABand({ settings }: CTABandProps) {
             {/* Text */}
             <div className="text-center md:text-left">
               <h2 className="font-display text-3xl md:text-4xl font-bold text-white mb-3">
-                {t("Need Emergency Care?", "அவசர சிகிச்சை தேவையா?")}
+                {t(home?.ctaTitle || "Need Emergency Care?", home?.ctaTitleTa || "அவசர சிகிச்சை தேவையா?")}
               </h2>
               <p className="text-white/80 text-lg max-w-lg">
                 {t(
-                  "Our emergency team is available 24/7, 365 days. Don't hesitate — your health can't wait.",
-                  "எங்கள் அவசர சிகிச்சைக் குழு 24/7, 365 நாட்களும் தயாராக உள்ளது. உடனே தொடர்பு கொள்ளுங்கள்."
+                  home?.ctaSubtitle ||
+                    "Our emergency team is available 24/7, 365 days. Don't hesitate — your health can't wait.",
+                  home?.ctaSubtitleTa ||
+                    "எங்கள் அவசர சிகிச்சைக் குழு 24/7, 365 நாட்களும் தயாராக உள்ளது. உடனே தொடர்பு கொள்ளுங்கள்."
                 )}
               </p>
             </div>
@@ -55,7 +59,7 @@ export default function CTABand({ settings }: CTABandProps) {
                 >
                   <Phone className="w-5 h-5" />
                 </motion.div>
-                {t("Call Emergency", "அவசர அழைப்பு")}
+                {t(home?.ctaCallButton || "Call Emergency", home?.ctaCallButtonTa || "அவசர அழைப்பு")}
               </a>
               <a
                 href={`https://wa.me/${whatsapp}`}
@@ -64,7 +68,7 @@ export default function CTABand({ settings }: CTABandProps) {
                 className="inline-flex items-center justify-center gap-2.5 bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/30 text-white px-7 py-3.5 rounded-xl font-bold text-base transition-all"
               >
                 <MessageCircle className="w-5 h-5" />
-                {t("WhatsApp Us", "வாட்ஸ்அப் செய்யவும்")}
+                {t(home?.ctaWhatsappButton || "WhatsApp Us", home?.ctaWhatsappButtonTa || "வாட்ஸ்அப் செய்யவும்")}
               </a>
             </div>
           </div>

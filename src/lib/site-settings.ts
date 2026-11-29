@@ -1,4 +1,4 @@
-import { HOSPITAL } from "@/lib/constants";
+import { formatWhatsAppNumber, HOSPITAL } from "@/lib/constants";
 import { getSiteSettings } from "@/lib/payload";
 
 export interface PublicSiteSettings {
@@ -70,7 +70,7 @@ export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
     taglineTa: HOSPITAL.taglineTamil,
     phone: HOSPITAL.phone,
     emergencyPhone: HOSPITAL.emergencyPhone,
-    whatsapp: HOSPITAL.whatsapp,
+    whatsapp: "919787381234",
     email: HOSPITAL.email,
     address: HOSPITAL.address,
     opdHours: HOSPITAL.opdHours,
@@ -89,14 +89,18 @@ export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
     const logo = raw.logo as Record<string, unknown> | undefined;
     const heroImage = raw.heroImage as Record<string, unknown> | undefined;
     const aboutImage = raw.aboutImage as Record<string, unknown> | undefined;
+    const phone = raw.phone ? String(raw.phone) : defaults.phone;
 
     return {
       hospitalName: raw.hospitalName ? String(raw.hospitalName) : defaults.hospitalName,
       tagline: raw.tagline ? String(raw.tagline) : defaults.tagline,
       taglineTa: raw.taglineTa ? String(raw.taglineTa) : defaults.taglineTa,
-      phone: raw.phone ? String(raw.phone) : defaults.phone,
+      phone,
       emergencyPhone: raw.emergencyPhone ? String(raw.emergencyPhone) : defaults.emergencyPhone,
-      whatsapp: raw.whatsappNumber ? String(raw.whatsappNumber) : defaults.whatsapp,
+      whatsapp: formatWhatsAppNumber(
+        raw.whatsappNumber ? String(raw.whatsappNumber) : null,
+        raw.phone ? String(raw.phone) : defaults.whatsapp
+      ),
       email: raw.email ? String(raw.email) : defaults.email,
       address: raw.address ? String(raw.address) : defaults.address,
       opdHours: raw.opdHours ? String(raw.opdHours) : defaults.opdHours,

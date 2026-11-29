@@ -82,8 +82,9 @@ export const SiteSettings: GlobalConfig = {
             {
               name: "whatsappNumber",
               type: "text",
+              defaultValue: "919787381234",
               label: "WhatsApp Number",
-              admin: { description: "Include country code, e.g., 919876543210" },
+              admin: { description: "Include country code, e.g., 919787381234" },
             },
             {
               name: "email",

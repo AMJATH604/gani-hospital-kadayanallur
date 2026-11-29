@@ -4,13 +4,15 @@ import { MapPin, Phone, Clock, ExternalLink } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
 import { HOSPITAL } from "@/lib/constants";
 import type { PublicSiteSettings } from "@/lib/site-settings";
+import type { PublicHomePage } from "@/lib/home-page";
 import { useLanguage } from "@/hooks/useLanguage";
 
 interface LocationMapProps {
   settings?: PublicSiteSettings;
+  home?: PublicHomePage;
 }
 
-export default function LocationMap({ settings }: LocationMapProps) {
+export default function LocationMap({ settings, home }: LocationMapProps) {
   const { t } = useLanguage();
   const address = settings?.address || HOSPITAL.address;
   const phone = settings?.phone || HOSPITAL.phone;
@@ -23,11 +25,13 @@ export default function LocationMap({ settings }: LocationMapProps) {
     <section className="bg-card section-padding">
       <div className="container-custom">
         <SectionHeading
-          label={t("Location", "இருப்பிடம்")}
-          title={t("Visit Gani Hospital", "கனி மருத்துவமனையை அணுக")}
+          label={t(home?.locationLabel || "Location", home?.locationLabelTa || "இருப்பிடம்")}
+          title={t(home?.locationTitle || "Visit Gani Hospital", home?.locationTitleTa || "கனி மருத்துவமனையை அணுக")}
           subtitle={t(
-            `Conveniently located in ${HOSPITAL.location}, serving families across ${HOSPITAL.district} District.`,
-            `கடையநல்லூரில் அமைந்துள்ள எங்கள் மருத்துவமனை ${HOSPITAL.district} மாவட்ட குடும்பங்களுக்கு சேவை செய்கிறது.`
+            home?.locationSubtitle ||
+              `Conveniently located in ${HOSPITAL.location}, serving families across ${HOSPITAL.district} District.`,
+            home?.locationSubtitleTa ||
+              `கடையநல்லூரில் அமைந்துள்ள எங்கள் மருத்துவமனை ${HOSPITAL.district} மாவட்ட குடும்பங்களுக்கு சேவை செய்கிறது.`
           )}
         />
 

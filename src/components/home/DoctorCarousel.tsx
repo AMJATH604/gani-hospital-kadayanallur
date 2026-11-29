@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowRight, CalendarDays, Stethoscope } from "lucide-react";
 import SectionHeading from "@/components/shared/SectionHeading";
 import { INITIAL_DOCTORS } from "@/lib/constants";
+import type { PublicHomePage } from "@/lib/home-page";
 import { useLanguage } from "@/hooks/useLanguage";
 
 export interface HomeDoctorItem {
@@ -23,9 +24,10 @@ const doctorPhotos: Record<string, string> = {
 
 interface DoctorCarouselProps {
   doctors?: HomeDoctorItem[];
+  home?: PublicHomePage;
 }
 
-export default function DoctorCarousel({ doctors }: DoctorCarouselProps) {
+export default function DoctorCarousel({ doctors, home }: DoctorCarouselProps) {
   const { t } = useLanguage();
   const list: HomeDoctorItem[] =
     doctors && doctors.length > 0
@@ -43,11 +45,13 @@ export default function DoctorCarousel({ doctors }: DoctorCarouselProps) {
     <section className="bg-cream section-padding">
       <div className="container-custom">
         <SectionHeading
-          label={t("Our doctors", "எங்கள் மருத்துவர்கள்")}
-          title={t("Meet the team behind your care", "உங்கள் பராமரிப்பின் பின்னணியில் உள்ள குழு")}
+          label={t(home?.doctorsLabel || "Our doctors", home?.doctorsLabelTa || "எங்கள் மருத்துவர்கள்")}
+          title={t(home?.doctorsTitle || "Meet the team behind your care", home?.doctorsTitleTa || "உங்கள் பராமரிப்பின் பின்னணியில் உள்ள குழு")}
           subtitle={t(
-            "Qualified, compassionate specialists dedicated to safe maternity and child healthcare.",
-            "பாதுகாப்பான மகப்பேறு மற்றும் குழந்தை நல சிகிச்சைக்கு அர்ப்பணிக்கப்பட்ட நிபுணர்கள்."
+            home?.doctorsSubtitle ||
+              "Qualified, compassionate specialists dedicated to safe maternity and child healthcare.",
+            home?.doctorsSubtitleTa ||
+              "பாதுகாப்பான மகப்பேறு மற்றும் குழந்தை நல சிகிச்சைக்கு அர்ப்பணிக்கப்பட்ட நிபுணர்கள்."
           )}
         />
 

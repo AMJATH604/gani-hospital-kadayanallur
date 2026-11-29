@@ -309,6 +309,9 @@ export default async function DashboardBanner({ payload }: DashboardBannerProps)
 
           <div className="gani-checklist">
             <div className="gani-checklist-title">Hospital Content Checklist</div>
+            <a href="/admin/globals/home-page" className="gani-check-item">
+              <span>🏠</span> Edit Landing Page Content, Stats &amp; Headings
+            </a>
             <a href="/admin/globals/site-settings" className="gani-check-item">
               <span>📞</span> Update Phone, WhatsApp &amp; Google Maps
             </a>

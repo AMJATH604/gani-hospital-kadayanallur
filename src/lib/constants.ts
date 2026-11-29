@@ -21,6 +21,25 @@ export const HOSPITAL = {
   googleMapsUrl: "#", // To be updated via admin
 } as const;
 
+/**
+ * Normalize any phone/WhatsApp input into digits with India country code (91) for wa.me links.
+ */
+export function formatWhatsAppNumber(
+  raw?: string | null,
+  fallback?: string | null
+): string {
+  const clean = (val?: string | null) => {
+    if (!val) return "";
+    const digits = val.replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.length === 10) return `91${digits}`;
+    if (digits.length === 11 && digits.startsWith("0")) return `91${digits.slice(1)}`;
+    return digits;
+  };
+
+  return clean(raw) || clean(fallback) || "919787381234";
+}
+
 export const NAV_LINKS = [
   { label: "Home", href: "/", labelTa: "முகப்பு" },
   {

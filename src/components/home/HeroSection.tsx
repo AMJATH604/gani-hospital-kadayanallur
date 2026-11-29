@@ -6,16 +6,22 @@ import { motion } from "framer-motion";
 import { Phone, CalendarDays, ShieldCheck, Baby, Building2, BedDouble, Clock } from "lucide-react";
 import { HOSPITAL } from "@/lib/constants";
 import type { PublicSiteSettings } from "@/lib/site-settings";
+import type { PublicHomePage } from "@/lib/home-page";
 import { useLanguage } from "@/hooks/useLanguage";
 
 interface HeroSectionProps {
   settings?: PublicSiteSettings;
+  home?: PublicHomePage;
 }
 
-export default function HeroSection({ settings }: HeroSectionProps) {
+export default function HeroSection({ settings, home }: HeroSectionProps) {
   const { t } = useLanguage();
   const phone = settings?.phone || HOSPITAL.phone;
   const heroImage = settings?.heroImageUrl || "/images/hero-maternity.jpg";
+  const hasCustomTitle = home?.heroTitle && home.heroTitle !== HOSPITAL.tagline;
+  const deliveries = home?.heroDeliveriesCount || HOSPITAL.deliveries;
+  const founded = home?.heroFoundedYear || String(HOSPITAL.founded);
+  const beds = home?.heroBedCount || String(HOSPITAL.beds);
 
   return (
     <section className="relative min-h-[88vh] flex items-center overflow-hidden bg-gradient-to-br from-primary-dark via-primary to-[#15316F]">
@@ -48,7 +54,10 @@ export default function HeroSection({ settings }: HeroSectionProps) {
             >
               <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
               <span className="text-white/90 text-xs sm:text-sm font-medium font-heading tracking-wide">
-                {t(HOSPITAL.subtitle, "மகப்பேறு & குழந்தை நல மருத்துவம்")} · {HOSPITAL.location}
+                {t(
+                  home?.heroBadge || `${HOSPITAL.subtitle} · ${HOSPITAL.location}`,
+                  home?.heroBadgeTa || "மகப்பேறு & குழந்தை நல மருத்துவம் · கடையநல்லூர்"
+                )}
               </span>
             </motion.div>
 
@@ -59,22 +68,25 @@ export default function HeroSection({ settings }: HeroSectionProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.1 }}
             >
-              {t("", HOSPITAL.taglineTamil) || (
-                <>
-                  Where Every{" "}
-                  <span className="relative inline-block">
-                    <span className="relative z-10">Birth</span>
-                    <motion.span
-                      className="absolute bottom-1 left-0 right-0 h-3 bg-accent/40 -z-0 rounded-sm"
-                      initial={{ scaleX: 0 }}
-                      animate={{ scaleX: 1 }}
-                      transition={{ duration: 0.5, delay: 0.8 }}
-                      style={{ originX: 0 }}
-                    />
-                  </span>{" "}
-                  is a <span className="text-blush">Blessing</span>
-                </>
-              )}
+              {t("", home?.heroTitleTa || HOSPITAL.taglineTamil) ||
+                (hasCustomTitle ? (
+                  home.heroTitle
+                ) : (
+                  <>
+                    Where Every{" "}
+                    <span className="relative inline-block">
+                      <span className="relative z-10">Birth</span>
+                      <motion.span
+                        className="absolute bottom-1 left-0 right-0 h-3 bg-accent/40 -z-0 rounded-sm"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.5, delay: 0.8 }}
+                        style={{ originX: 0 }}
+                      />
+                    </span>{" "}
+                    is a <span className="text-blush">Blessing</span>
+                  </>
+                ))}
             </motion.h1>
 
             {/* Subtitle */}
@@ -85,8 +97,10 @@ export default function HeroSection({ settings }: HeroSectionProps) {
               transition={{ duration: 0.6, delay: 0.25 }}
             >
               {t(
-                `Trusted maternity & child healthcare with ${HOSPITAL.deliveries} successful deliveries. Expert care by qualified specialists in a warm, family-centered environment.`,
-                `${HOSPITAL.deliveries} வெற்றிகரமான பிரசவங்களுடன் நம்பகமான மகப்பேறு & குழந்தை நல மருத்துவம். தகுதிவாய்ந்த நிபுணர்களால் அன்பான, குடும்ப மையப்படுத்தப்பட்ட சூழலில் சிறந்த பராமரிப்பு.`
+                home?.heroSubtitle ||
+                  `Trusted maternity & child healthcare with ${deliveries} successful deliveries. Expert care by qualified specialists in a warm, family-centered environment.`,
+                home?.heroSubtitleTa ||
+                  `${deliveries} வெற்றிகரமான பிரசவங்களுடன் நம்பகமான மகப்பேறு & குழந்தை நல மருத்துவம். தகுதிவாய்ந்த நிபுணர்களால் அன்பான, குடும்ப மையப்படுத்தப்பட்ட சூழலில் சிறந்த பராமரிப்பு.`
               )}
             </motion.p>
 
@@ -102,14 +116,14 @@ export default function HeroSection({ settings }: HeroSectionProps) {
                 className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white px-7 py-3.5 rounded-xl text-base font-semibold transition-all hover:shadow-xl hover:shadow-accent/30 active:scale-[0.98] group"
               >
                 <CalendarDays className="w-5 h-5 transition-transform group-hover:-translate-y-0.5" />
-                {t("Book Appointment", "முன்பதிவு செய்யுங்கள்")}
+                {t(home?.heroPrimaryCta || "Book Appointment", home?.heroPrimaryCtaTa || "முன்பதிவு செய்யுங்கள்")}
               </Link>
               <a
                 href={`tel:${phone}`}
                 className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/25 text-white px-7 py-3.5 rounded-xl text-base font-semibold transition-all group"
               >
                 <Phone className="w-5 h-5 transition-transform group-hover:rotate-12" />
-                {t("Call Now", "அழைக்கவும்")}
+                {t(home?.heroSecondaryCta || "Call Now", home?.heroSecondaryCtaTa || "அழைக்கவும்")}
               </a>
             </motion.div>
 
@@ -124,13 +138,13 @@ export default function HeroSection({ settings }: HeroSectionProps) {
                 <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
                   <Building2 className="w-4 h-4 text-white/90" />
                 </span>
-                <span>{t(`Est. ${HOSPITAL.founded}`, `நிறுவப்பட்டது ${HOSPITAL.founded}`)}</span>
+                <span>{t(`Est. ${founded}`, `நிறுவப்பட்டது ${founded}`)}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
                   <BedDouble className="w-4 h-4 text-white/90" />
                 </span>
-                <span>{t(`${HOSPITAL.beds} Beds`, `${HOSPITAL.beds} படுக்கைகள்`)}</span>
+                <span>{t(`${beds} Beds`, `${beds} படுக்கைகள்`)}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
@@ -163,7 +177,7 @@ export default function HeroSection({ settings }: HeroSectionProps) {
                 <div className="flex items-center gap-2">
                   <Baby className="w-4 h-4 text-accent shrink-0" />
                   <span className="text-xs font-bold text-primary-dark">
-                    {HOSPITAL.deliveries} {t("Deliveries", "பிரசவங்கள்")}
+                    {deliveries} {t("Deliveries", "பிரசவங்கள்")}
                   </span>
                 </div>
                 <span className="text-[11px] font-semibold text-sage flex items-center gap-1">
@@ -180,10 +194,10 @@ export default function HeroSection({ settings }: HeroSectionProps) {
               </div>
               <div>
                 <p className="font-display font-bold text-lg text-primary-dark leading-none">
-                  {HOSPITAL.deliveries}
+                  {deliveries}
                 </p>
                 <p className="text-xs text-muted font-medium mt-0.5">
-                  {t("Happy Deliveries", "வெற்றிகரமான பிரசவங்கள்")}
+                  {t(home?.heroDeliveriesLabel || "Happy Deliveries", home?.heroDeliveriesLabelTa || "வெற்றிகரமான பிரசவங்கள்")}
                 </p>
               </div>
             </div>
@@ -192,7 +206,7 @@ export default function HeroSection({ settings }: HeroSectionProps) {
             <div className="hidden sm:flex items-center gap-2 bg-white/95 backdrop-blur-md text-primary-dark rounded-full px-4 py-2 shadow-lg border border-border/50 absolute -top-4 -right-3">
               <ShieldCheck className="w-4 h-4 text-sage" />
               <span className="text-xs font-heading font-semibold">
-                {t("24/7 Maternity & NICU", "24/7 மகப்பேறு & NICU")}
+                {t(home?.heroNicuBadge || "24/7 Maternity & NICU", home?.heroNicuBadgeTa || "24/7 மகப்பேறு & NICU")}
               </span>
             </div>
           </motion.div>

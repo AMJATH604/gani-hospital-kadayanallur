@@ -22,6 +22,7 @@ import { ContactMessages } from "@/collections/ContactMessages";
 import { SiteSettings } from "@/globals/SiteSettings";
 import { Navigation } from "@/globals/Navigation";
 import { AboutPage } from "@/globals/AboutPage";
+import { HomePage } from "@/globals/HomePage";
 
 const cleanEnv = (v?: string) => (v || "").trim().replace(/^["']|["']$/g, "");
 
@@ -94,7 +95,7 @@ export default buildConfig({
     ContactMessages,
   ],
 
-  globals: [SiteSettings, Navigation, AboutPage],
+  globals: [SiteSettings, Navigation, AboutPage, HomePage],
 
   plugins: [
     s3Storage({
