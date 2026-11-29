@@ -7,7 +7,7 @@ import {
   CalendarDays, Clock, ChevronRight, ChevronLeft, Check, User, Phone as PhoneIcon, Mail,
   Baby, Stethoscope, HeartHandshake, HeartPulse, Syringe, Ambulance, MessageCircle,
 } from "lucide-react";
-import { DEPARTMENTS, INITIAL_DOCTORS, HOSPITAL } from "@/lib/constants";
+import { DEPARTMENTS, INITIAL_DOCTORS, HOSPITAL, formatWhatsAppNumber } from "@/lib/constants";
 
 const steps = [
   { id: 1, label: "Department" },
@@ -118,8 +118,8 @@ export default function BookAppointmentPage() {
               </div>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <a
-                  href={`https://wa.me/${HOSPITAL.whatsapp}?text=${encodeURIComponent(
-                    `Hi, I just booked an appointment.\nName: ${formData.name}\nDate: ${formData.date}\nTime: ${formData.time}\nPlease confirm.`
+                  href={`https://wa.me/${formatWhatsAppNumber(HOSPITAL.whatsapp, "919787381234")}?text=${encodeURIComponent(
+                    `Hi Gani Hospital, I just booked an appointment.\nPatient: ${formData.name}\nPhone: ${formData.phone}\nDepartment: ${formData.department}\nDoctor: ${formData.doctor || "Any available"}\nDate: ${formData.date}\nTime: ${formData.time}\nPlease confirm.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
