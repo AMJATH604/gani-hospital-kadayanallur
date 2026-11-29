@@ -1,4 +1,5 @@
 import { CollectionConfig } from "payload";
+import { sendPatientStatusUpdateWhatsApp } from "@/lib/whatsapp-notify";
 
 export const Appointments: CollectionConfig = {
   slug: "appointments",
@@ -10,6 +11,58 @@ export const Appointments: CollectionConfig = {
     useAsTitle: "patientName",
     defaultColumns: ["patientName", "doctor", "appointmentDate", "timeSlot", "status"],
     group: "Operations",
+  },
+  hooks: {
+    afterChange: [
+      async ({ doc, previousDoc, operation, req }) => {
+        if (operation !== "update") return doc;
+        const newStatus = doc.status as string | undefined;
+        const prevStatus = previousDoc?.status as string | undefined;
+
+        if (
+          newStatus === prevStatus ||
+          (newStatus !== "confirmed" && newStatus !== "cancelled")
+        ) {
+          return doc;
+        }
+
+        let doctorName = "our specialist";
+        if (doc.doctor && typeof doc.doctor === "object" && "name" in doc.doctor) {
+          doctorName = String(doc.doctor.name);
+        } else if (doc.doctor) {
+          try {
+            const doctorDoc = await req.payload.findByID({
+              collection: "doctors",
+              id: doc.doctor,
+            });
+            if (doctorDoc && "name" in doctorDoc) {
+              doctorName = String(doctorDoc.name);
+            }
+          } catch {
+            // Keep default label if doctor lookup fails
+          }
+        }
+
+        const formattedDate = doc.appointmentDate
+          ? new Date(String(doc.appointmentDate)).toLocaleDateString("en-IN", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })
+          : "";
+
+        sendPatientStatusUpdateWhatsApp({
+          patientName: String(doc.patientName || "Patient"),
+          phone: String(doc.phone || ""),
+          doctor: doctorName,
+          appointmentDate: formattedDate,
+          timeSlot: String(doc.timeSlot || ""),
+          status: newStatus,
+        }).catch((err) => console.error("Status WhatsApp hook error:", err));
+
+        return doc;
+      },
+    ],
   },
   fields: [
     {

@@ -1,7 +1,10 @@
 "use server";
 
 import { getPayloadClient } from "@/lib/payload";
-import { sendAppointmentWhatsAppNotification } from "@/lib/whatsapp-notify";
+import {
+  sendAppointmentWhatsAppNotification,
+  sendPatientBookingReceivedWhatsApp,
+} from "@/lib/whatsapp-notify";
 
 interface AppointmentData {
   patientName: string;
@@ -71,8 +74,8 @@ export async function submitAppointment(data: AppointmentData) {
       },
     });
 
-    // Automatic WhatsApp alert to hospital number via Meta WhatsApp Cloud API (non-blocking)
-    sendAppointmentWhatsAppNotification({
+    // Automatic WhatsApp alerts via Meta WhatsApp Cloud API (hospital + patient, non-blocking)
+    const waDetails = {
       patientName: data.patientName,
       phone: data.phone,
       department: data.department,
@@ -80,7 +83,13 @@ export async function submitAppointment(data: AppointmentData) {
       appointmentDate: data.appointmentDate,
       timeSlot: data.timeSlot,
       reason: data.reason,
-    }).catch((waErr) => console.error("WhatsApp notification error:", waErr));
+    };
+    sendAppointmentWhatsAppNotification(waDetails).catch((waErr) =>
+      console.error("Hospital WhatsApp notification error:", waErr)
+    );
+    sendPatientBookingReceivedWhatsApp(waDetails).catch((waErr) =>
+      console.error("Patient WhatsApp notification error:", waErr)
+    );
 
     // Optional Resend confirmation email if RESEND_API_KEY is configured
     if (process.env.RESEND_API_KEY && data.email) {
