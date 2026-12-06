@@ -36,7 +36,7 @@ const fallbackBlogImages = [
 
 export default async function HomePage() {
   const [doctorsRes, testimonialsRes, blogRes, settingsRes, aboutRes, homeRes] = await Promise.allSettled([
-    getDoctors(6),
+    getDoctors(12),
     getTestimonials(true, 10),
     getBlogPosts(undefined, 3),
     getPublicSiteSettings(),

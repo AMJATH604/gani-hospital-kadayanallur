@@ -55,8 +55,8 @@ export default function DoctorCarousel({ doctors, home }: DoctorCarouselProps) {
           )}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-4xl mx-auto">
-          {list.slice(0, 6).map((doctor) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+          {list.slice(0, 9).map((doctor) => (
             <div
               key={doctor.slug}
               className="group bg-card rounded-2xl overflow-hidden border border-border/40 hover:shadow-lg transition-shadow flex flex-col"

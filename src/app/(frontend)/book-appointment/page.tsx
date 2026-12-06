@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CalendarDays, Clock, ChevronRight, ChevronLeft, Check, User, Phone as PhoneIcon, Mail,
-  Baby, Stethoscope, HeartHandshake, HeartPulse, Syringe, Ambulance, MessageCircle,
+  Baby, Stethoscope, HeartHandshake, HeartPulse, Syringe, Ambulance, MessageCircle, ScanLine, Scissors,
 } from "lucide-react";
 import { DEPARTMENTS, INITIAL_DOCTORS, HOSPITAL, formatWhatsAppNumber } from "@/lib/constants";
 
@@ -24,6 +24,8 @@ const iconMap: Record<string, React.ReactNode> = {
   HeartPulse: <HeartPulse className="w-6 h-6" />,
   Syringe: <Syringe className="w-6 h-6" />,
   Ambulance: <Ambulance className="w-6 h-6" />,
+  ScanLine: <ScanLine className="w-6 h-6" />,
+  Scissors: <Scissors className="w-6 h-6" />,
 };
 
 const timeSlots = {
