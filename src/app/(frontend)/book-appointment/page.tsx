@@ -83,6 +83,14 @@ function BookAppointmentContent() {
     }
   }, [searchParams]);
 
+  const filteredDoctors = formData.department
+    ? INITIAL_DOCTORS.filter(
+      (doc) =>
+        doc.department === formData.department ||
+        doc.specialization.toLowerCase().includes(formData.department.toLowerCase())
+    )
+    : INITIAL_DOCTORS;
+
   const updateField = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
@@ -197,25 +205,22 @@ function BookAppointmentContent() {
             {steps.map((step, i) => (
               <div key={step.id} className="flex items-center flex-1 last:flex-none">
                 <div className="flex flex-col items-center">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all ${
-                    currentStep > step.id
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all ${currentStep > step.id
                       ? "bg-sage text-white"
                       : currentStep === step.id
                         ? "bg-primary text-white shadow-lg shadow-primary/30"
                         : "bg-card border-2 border-border text-muted"
-                  }`}>
+                    }`}>
                     {currentStep > step.id ? <Check className="w-5 h-5" /> : step.id}
                   </div>
-                  <span className={`text-xs mt-1.5 font-medium hidden sm:block ${
-                    currentStep >= step.id ? "text-primary" : "text-muted"
-                  }`}>
+                  <span className={`text-xs mt-1.5 font-medium hidden sm:block ${currentStep >= step.id ? "text-primary" : "text-muted"
+                    }`}>
                     {step.label}
                   </span>
                 </div>
                 {i < steps.length - 1 && (
-                  <div className={`flex-1 h-0.5 mx-2 ${
-                    currentStep > step.id ? "bg-sage" : "bg-border"
-                  }`} />
+                  <div className={`flex-1 h-0.5 mx-2 ${currentStep > step.id ? "bg-sage" : "bg-border"
+                    }`} />
                 )}
               </div>
             ))}
@@ -233,12 +238,17 @@ function BookAppointmentContent() {
                     {DEPARTMENTS.map((dept) => (
                       <button
                         key={dept.slug}
-                        onClick={() => updateField("department", dept.name)}
-                        className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                          formData.department === dept.name
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            department: dept.name,
+                            doctor: prev.department === dept.name ? prev.doctor : "",
+                          }))
+                        }
+                        className={`flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${formData.department === dept.name
                             ? "border-primary bg-primary-light/30"
                             : "border-border hover:border-primary/30 bg-card"
-                        }`}
+                          }`}
                       >
                         <div className={`w-10 h-10 rounded-lg ${dept.bgColor} ${dept.color} flex items-center justify-center shrink-0`}>
                           {iconMap[dept.icon]}
@@ -258,10 +268,9 @@ function BookAppointmentContent() {
                   <div className="space-y-3">
                     <button
                       onClick={() => updateField("doctor", "Any Available Doctor")}
-                      className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                        formData.doctor === "Any Available Doctor"
+                      className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${formData.doctor === "Any Available Doctor"
                           ? "border-primary bg-primary-light/30" : "border-border hover:border-primary/30"
-                      }`}
+                        }`}
                     >
                       <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center">
                         <User className="w-5 h-5 text-primary" />
@@ -271,14 +280,13 @@ function BookAppointmentContent() {
                         <p className="text-xs text-muted">We&apos;ll assign the best available specialist</p>
                       </div>
                     </button>
-                    {INITIAL_DOCTORS.map((doc) => (
+                    {filteredDoctors.map((doc) => (
                       <button
                         key={doc.slug}
                         onClick={() => updateField("doctor", doc.name)}
-                        className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${
-                          formData.doctor === doc.name
+                        className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all ${formData.doctor === doc.name
                             ? "border-primary bg-primary-light/30" : "border-border hover:border-primary/30"
-                        }`}
+                          }`}
                       >
                         <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center shrink-0">
                           <Stethoscope className="w-5 h-5 text-primary" />
@@ -332,10 +340,9 @@ function BookAppointmentContent() {
                             <button
                               key={slot}
                               onClick={() => updateField("time", slot)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                                formData.time === slot
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${formData.time === slot
                                   ? "bg-primary text-white" : "bg-warm-white border border-border text-foreground hover:border-primary"
-                              }`}
+                                }`}
                             >
                               {slot}
                             </button>
