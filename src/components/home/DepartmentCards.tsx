@@ -8,6 +8,8 @@ import {
   HeartPulse,
   Syringe,
   Ambulance,
+  ScanLine,
+  Scissors,
   ArrowRight,
   CheckCircle2,
 } from "lucide-react";
@@ -23,6 +25,8 @@ const iconMap: Record<string, React.ReactNode> = {
   HeartPulse: <HeartPulse className="w-6 h-6" />,
   Syringe: <Syringe className="w-6 h-6" />,
   Ambulance: <Ambulance className="w-6 h-6" />,
+  ScanLine: <ScanLine className="w-6 h-6" />,
+  Scissors: <Scissors className="w-6 h-6" />,
 };
 
 interface DepartmentCardsProps {
@@ -105,30 +109,30 @@ export default function DepartmentCards({ home }: DepartmentCardsProps) {
             </div>
           </Link>
 
-          {/* Right Column — 5 Compact Horizontal Department Cards */}
-          <div className="lg:col-span-7 flex flex-col justify-between gap-3.5">
+          {/* Right Column — Compact 2-Column Department Cards */}
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5 content-start">
             {rest.map((dept) => (
               <Link
                 key={dept.slug}
                 href={`/departments/${dept.slug}`}
-                className="group block flex-1"
+                className="group block"
               >
-                <div className="flex items-center gap-4 bg-card rounded-2xl px-5 py-4 border border-border/50 hover:border-primary/25 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 h-full">
+                <div className="flex items-center gap-3.5 bg-card rounded-2xl px-4 py-3.5 border border-border/50 hover:border-primary/25 hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 h-full">
                   <div
-                    className={`w-12 h-12 rounded-xl ${dept.bgColor} ${dept.color} flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110`}
+                    className={`w-11 h-11 rounded-xl ${dept.bgColor} ${dept.color} flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110`}
                   >
-                    {iconMap[dept.icon]}
+                    {iconMap[dept.icon] || iconMap.Stethoscope}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-heading font-semibold text-base text-foreground group-hover:text-primary transition-colors">
+                    <h3 className="font-heading font-semibold text-sm text-foreground group-hover:text-primary transition-colors truncate">
                       {t(dept.name, dept.nameTa)}
                     </h3>
-                    <p className="text-muted text-sm leading-relaxed mt-0.5 line-clamp-1">
+                    <p className="text-muted text-xs leading-relaxed mt-0.5 line-clamp-1">
                       {dept.description}
                     </p>
                   </div>
-                  <span className="w-8 h-8 rounded-full bg-primary-light/60 text-primary flex items-center justify-center shrink-0 opacity-70 group-hover:opacity-100 group-hover:bg-primary group-hover:text-white transition-all">
-                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  <span className="w-7 h-7 rounded-full bg-primary-light/60 text-primary flex items-center justify-center shrink-0 opacity-70 group-hover:opacity-100 group-hover:bg-primary group-hover:text-white transition-all">
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
               </Link>

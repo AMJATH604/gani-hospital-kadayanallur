@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CalendarDays, Clock, ChevronRight, ChevronLeft, Check, User, Phone as PhoneIcon, Mail,
@@ -34,7 +35,8 @@ const timeSlots = {
   Evening: ["5:00 PM", "5:30 PM", "6:00 PM", "6:30 PM", "7:00 PM", "7:30 PM", "8:00 PM"],
 };
 
-export default function BookAppointmentPage() {
+function BookAppointmentContent() {
+  const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
     department: "",
@@ -50,6 +52,36 @@ export default function BookAppointmentPage() {
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const doctorParam = searchParams.get("doctor");
+    const deptParam = searchParams.get("department");
+
+    if (doctorParam) {
+      const matched = INITIAL_DOCTORS.find(
+        (d) => d.slug === doctorParam || d.name.toLowerCase() === doctorParam.toLowerCase()
+      );
+      if (matched) {
+        setFormData((prev) => ({
+          ...prev,
+          department: matched.department,
+          doctor: matched.name,
+        }));
+        setCurrentStep(3);
+        return;
+      }
+    }
+
+    if (deptParam) {
+      const matchedDept = DEPARTMENTS.find(
+        (d) => d.slug === deptParam || d.name.toLowerCase() === deptParam.toLowerCase()
+      );
+      if (matchedDept) {
+        setFormData((prev) => ({ ...prev, department: matchedDept.name }));
+        setCurrentStep(2);
+      }
+    }
+  }, [searchParams]);
 
   const updateField = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -265,7 +297,16 @@ export default function BookAppointmentPage() {
               {currentStep === 3 && (
                 <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                   <h3 className="font-heading font-bold text-xl text-foreground mb-1">Pick Date & Time</h3>
-                  <p className="text-muted text-sm mb-6">Choose your preferred appointment date and time slot</p>
+                  <p className="text-muted text-sm mb-4">Choose your preferred appointment date and time slot</p>
+                  {formData.doctor && (
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-xl bg-primary-light/50 border border-primary/15 px-3.5 py-2 text-xs font-medium text-primary-dark">
+                      <User className="w-3.5 h-3.5 text-primary shrink-0" />
+                      <span>
+                        Booking with <strong>{formData.doctor}</strong>
+                        {formData.department ? ` · ${formData.department}` : ""}
+                      </span>
+                    </div>
+                  )}
                   <div className="mb-6">
                     <label className="block text-sm font-medium text-foreground mb-2">
                       <CalendarDays className="w-4 h-4 inline mr-1" /> Select Date
@@ -431,5 +472,13 @@ export default function BookAppointmentPage() {
         </div>
       </section>
     </>
+  );
+}
+
+export default function BookAppointmentPage() {
+  return (
+    <Suspense fallback={null}>
+      <BookAppointmentContent />
+    </Suspense>
   );
 }

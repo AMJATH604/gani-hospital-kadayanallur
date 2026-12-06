@@ -137,7 +137,7 @@ export default async function DoctorsPage() {
                           View Profile <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                         <Link
-                          href="/book-appointment"
+                          href={`/book-appointment?doctor=${doc.slug}`}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-dark shrink-0"
                         >
                           <CalendarDays className="w-3.5 h-3.5" /> Book

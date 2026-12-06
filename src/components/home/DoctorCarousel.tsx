@@ -115,7 +115,7 @@ export default function DoctorCarousel({ doctors, home }: DoctorCarouselProps) {
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     <Link
-                      href="/book-appointment"
+                      href={`/book-appointment?doctor=${doctor.slug}`}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary-dark transition-colors shrink-0"
                     >
                       <CalendarDays className="w-3.5 h-3.5" />

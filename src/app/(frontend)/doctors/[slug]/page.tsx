@@ -151,7 +151,7 @@ export default async function DoctorDetailPage({ params }: Props) {
                     </span>
                   )}
                   <Link
-                    href="/book-appointment"
+                    href={`/book-appointment?doctor=${slug}`}
                     className="mt-5 w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-xl font-semibold text-sm transition-all"
                   >
                     <CalendarDays className="w-4 h-4" /> Book Appointment
@@ -255,7 +255,7 @@ export default async function DoctorDetailPage({ params }: Props) {
               Book a consultation today and receive expert medical care.
             </p>
             <Link
-              href="/book-appointment"
+              href={`/book-appointment?doctor=${slug}`}
               className="inline-flex items-center gap-2 bg-accent hover:bg-accent-hover text-white px-8 py-4 rounded-xl font-semibold transition-all hover:shadow-xl"
             >
               <CalendarDays className="w-5 h-5" /> Book Appointment

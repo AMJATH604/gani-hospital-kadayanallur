@@ -114,13 +114,13 @@ export default function Header({ settings }: HeaderProps) {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 8 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute top-full left-0 mt-1 w-64 bg-white rounded-xl shadow-xl border border-border/50 py-2 z-50"
+                        className="absolute top-full left-0 mt-1 w-[440px] bg-white rounded-xl shadow-xl border border-border/50 p-2 grid grid-cols-2 gap-1 z-50"
                       >
                         {link.children.map((child) => (
                           <Link
                             key={child.href}
                             href={child.href}
-                            className="block px-4 py-2.5 text-sm text-foreground/80 hover:text-primary hover:bg-primary-light/30 transition-colors"
+                            className="block px-3 py-2 rounded-lg text-sm text-foreground/80 hover:text-primary hover:bg-primary-light/30 transition-colors"
                           >
                             {t(child.label, child.labelTa)}
                           </Link>
