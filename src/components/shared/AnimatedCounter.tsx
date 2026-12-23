@@ -19,14 +19,16 @@ export default function AnimatedCounter({
   useEffect(() => {
     if (!isInView) return;
 
-    // Check if target contains non-numeric chars (like "500+" or "24/7")
-    const numericPart = parseInt(target.replace(/[^0-9]/g, ""), 10);
-    const suffix = target.replace(/[0-9]/g, "");
-
-    if (isNaN(numericPart)) {
+    // Only animate pure numbers with an optional trailing suffix (e.g. "2022", "500+", "30").
+    // Values with separators between digits like "24/7" should render verbatim.
+    const match = target.trim().match(/^(\d+)([^0-9]*)$/);
+    if (!match) {
       setDisplay(target);
       return;
     }
+
+    const numericPart = parseInt(match[1], 10);
+    const suffix = match[2] || "";
 
     const startTime = Date.now();
     const endTime = startTime + duration * 1000;
