@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarDays, ArrowRight, Stethoscope } from "lucide-react";
+import { CalendarDays, ArrowRight, Stethoscope, Clock } from "lucide-react";
 import ScrollReveal from "@/components/shared/ScrollReveal";
 import SectionHeading from "@/components/shared/SectionHeading";
 import { INITIAL_DOCTORS } from "@/lib/constants";
@@ -19,6 +19,12 @@ const doctorPhotos: Record<string, string> = {
   "dr-usman": "/images/doctor-male.jpg",
 };
 
+interface ScheduleSlot {
+  day: string;
+  startTime: string;
+  endTime: string;
+}
+
 interface DoctorCardItem {
   slug: string;
   name: string;
@@ -26,6 +32,54 @@ interface DoctorCardItem {
   specialization: string;
   designation: string;
   photoUrl: string;
+  schedule: ScheduleSlot[];
+}
+
+const DAY_ORDER = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+function formatScheduleSummary(schedule: ScheduleSlot[]): {
+  days: string;
+  timings: string;
+} {
+  if (!schedule || schedule.length === 0) {
+    return { days: "By Appointment", timings: "As Scheduled" };
+  }
+
+  const uniqueDays = Array.from(new Set(schedule.map((s) => s.day))).sort(
+    (a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)
+  );
+
+  const isMonToSat =
+    uniqueDays.length === 6 &&
+    DAY_ORDER.slice(0, 6).every((d) => uniqueDays.includes(d));
+  const isDaily = uniqueDays.length === 7;
+
+  const daysLabel = isDaily
+    ? "Daily (Mon – Sun)"
+    : isMonToSat
+      ? "Mon – Sat"
+      : uniqueDays.map((d) => d.slice(0, 3)).join(", ");
+
+  const uniqueTimes = Array.from(
+    new Set(
+      schedule.map((s) =>
+        s.startTime === "Visiting" ? s.endTime : `${s.startTime} – ${s.endTime}`
+      )
+    )
+  );
+
+  return {
+    days: daysLabel,
+    timings: uniqueTimes.join(", "),
+  };
 }
 
 export default async function DoctorsPage() {
@@ -36,6 +90,7 @@ export default async function DoctorsPage() {
     specialization: d.specialization,
     designation: d.designation,
     photoUrl: doctorPhotos[d.slug] || "/images/doctor-female.jpg",
+    schedule: [],
   }));
 
   try {
@@ -45,6 +100,9 @@ export default async function DoctorsPage() {
         const d = doc as unknown as Record<string, unknown>;
         const slug = String(d.slug);
         const photo = d.photo as Record<string, unknown> | undefined;
+        const rawSchedule = Array.isArray(d.schedule)
+          ? (d.schedule as Array<Record<string, unknown>>)
+          : [];
         return {
           slug,
           name: String(d.name),
@@ -52,6 +110,11 @@ export default async function DoctorsPage() {
           specialization: String(d.specialization || ""),
           designation: String(d.designation || "Specialist Consultant"),
           photoUrl: photo && photo.url ? String(photo.url) : (doctorPhotos[slug] || "/images/doctor-female.jpg"),
+          schedule: rawSchedule.map((s) => ({
+            day: String(s.day || ""),
+            startTime: String(s.startTime || ""),
+            endTime: String(s.endTime || ""),
+          })),
         };
       });
     }
@@ -164,6 +227,72 @@ export default async function DoctorsPage() {
                 </div>
               </ScrollReveal>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Combined OPD & Visiting Specialists Timetable */}
+      <section className="bg-cream section-padding">
+        <div className="container-custom">
+          <SectionHeading
+            label="Consultation Timetable"
+            title="OPD & Visiting Specialists Schedule"
+            subtitle="Check doctor visiting days and timings at a glance before booking your appointment."
+          />
+
+          <div className="max-w-5xl mx-auto bg-card rounded-2xl border border-border/60 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-primary-dark text-white text-xs uppercase tracking-wider font-heading">
+                    <th className="py-4 px-5">Doctor</th>
+                    <th className="py-4 px-5">Specialty</th>
+                    <th className="py-4 px-5">Visiting Days</th>
+                    <th className="py-4 px-5">Timings</th>
+                    <th className="py-4 px-5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/50 text-sm">
+                  {doctors.map((doc) => {
+                    const summary = formatScheduleSummary(doc.schedule);
+                    return (
+                      <tr key={doc.slug} className="hover:bg-primary-light/20 transition-colors">
+                        <td className="py-4 px-5">
+                          <Link
+                            href={`/doctors/${doc.slug}`}
+                            className="font-semibold text-foreground hover:text-primary transition-colors block"
+                          >
+                            {doc.name}
+                          </Link>
+                          <span className="text-xs text-muted">{doc.degrees}</span>
+                        </td>
+                        <td className="py-4 px-5 text-foreground/80">{doc.specialization}</td>
+                        <td className="py-4 px-5">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary-light/70 text-primary-dark">
+                            <CalendarDays className="w-3.5 h-3.5 text-primary" />
+                            {summary.days}
+                          </span>
+                        </td>
+                        <td className="py-4 px-5 text-muted">
+                          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm">
+                            <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
+                            {summary.timings}
+                          </span>
+                        </td>
+                        <td className="py-4 px-5 text-right">
+                          <Link
+                            href={`/book-appointment?doctor=${doc.slug}`}
+                            className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-dark text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
+                          >
+                            Book <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
