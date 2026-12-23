@@ -85,6 +85,14 @@ export default function Footer({ settings }: FooterProps) {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  href="/track-appointment"
+                  className="text-sm text-white/70 hover:text-white hover:pl-1 transition-all duration-200"
+                >
+                  {t("Track Appointment", "முன்பதிவு நிலை")}
+                </Link>
+              </li>
             </ul>
           </div>
 

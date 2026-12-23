@@ -229,6 +229,12 @@ function BookAppointmentContent() {
             Book an Appointment
           </h1>
           <p className="text-white/70 text-lg">Schedule your visit in just a few steps</p>
+          <p className="mt-3 text-sm text-white/80">
+            Already booked?{" "}
+            <Link href="/track-appointment" className="underline font-semibold hover:text-white">
+              Track your appointment status →
+            </Link>
+          </p>
         </div>
       </section>
 

@@ -197,3 +197,87 @@ export async function submitContactMessage(data: ContactData) {
     return { success: false, message: "Failed to send message. Please try again or call us directly." };
   }
 }
+
+export interface TrackedAppointment {
+  id: string;
+  patientLabel: string;
+  doctor: string;
+  department: string;
+  appointmentDate: string;
+  timeSlot: string;
+  status: "pending" | "confirmed" | "completed" | "cancelled";
+}
+
+function maskPatientName(raw: string): string {
+  const parts = raw.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "Patient";
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+}
+
+/**
+ * Privacy-safe appointment status lookup by patient phone number (last 10 digits).
+ * Never exposes internal notes, email, age, or medical reasons.
+ */
+export async function trackAppointmentsByPhone(rawPhone: string): Promise<{
+  success: boolean;
+  appointments: TrackedAppointment[];
+  message?: string;
+}> {
+  const digits = rawPhone.replace(/\D/g, "");
+  if (digits.length < 10) {
+    return {
+      success: false,
+      appointments: [],
+      message: "Please enter a valid 10-digit mobile number.",
+    };
+  }
+
+  const last10 = digits.slice(-10);
+
+  try {
+    const payload = await getPayloadClient();
+    const res = await payload.find({
+      collection: "appointments",
+      where: { phone: { contains: last10 } },
+      sort: "-createdAt",
+      limit: 5,
+      depth: 1,
+    });
+
+    const appointments: TrackedAppointment[] = res.docs.map((doc) => {
+      const d = doc as unknown as Record<string, unknown>;
+      const doctorObj = d.doctor as Record<string, unknown> | undefined;
+      const deptObj = d.department as Record<string, unknown> | undefined;
+
+      return {
+        id: String(d.id),
+        patientLabel: maskPatientName(String(d.patientName || "Patient")),
+        doctor:
+          doctorObj && doctorObj.name
+            ? String(doctorObj.name)
+            : "Any Available Doctor",
+        department:
+          deptObj && deptObj.name ? String(deptObj.name) : "General Consultation",
+        appointmentDate: d.appointmentDate
+          ? new Date(String(d.appointmentDate)).toLocaleDateString("en-IN", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })
+          : "—",
+        timeSlot: String(d.timeSlot || "—"),
+        status: (String(d.status || "pending") as TrackedAppointment["status"]),
+      };
+    });
+
+    return { success: true, appointments };
+  } catch (error) {
+    console.error("Failed to track appointment:", error);
+    return {
+      success: false,
+      appointments: [],
+      message: "Unable to check status right now. Please call 9787381234.",
+    };
+  }
+}
