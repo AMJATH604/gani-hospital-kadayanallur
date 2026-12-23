@@ -10,6 +10,7 @@ import SectionHeading from "@/components/shared/SectionHeading";
 import { SERVICES, formatWhatsAppNumber } from "@/lib/constants";
 import { getServices } from "@/lib/payload";
 import { getPublicSiteSettings } from "@/lib/site-settings";
+import MaternityAndVaccineTools from "@/components/tools/MaternityAndVaccineTools";
 
 export const dynamic = "force-dynamic";
 
@@ -276,6 +277,9 @@ export default async function ServicesPage() {
           </div>
         </div>
       </section>
+
+      {/* Interactive Pregnancy Due Date & Vaccine Calculators */}
+      <MaternityAndVaccineTools />
 
       {/* CTA */}
       <section className="bg-gradient-to-r from-primary-dark to-primary py-14">
