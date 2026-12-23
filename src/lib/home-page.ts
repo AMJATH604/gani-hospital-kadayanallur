@@ -15,6 +15,21 @@ export interface HomeWhyItem {
   description: string;
 }
 
+export interface HomeFacilityItem {
+  icon: string;
+  title: string;
+  titleTa: string;
+  subtitle: string;
+  subtitleTa: string;
+}
+
+export interface HomeFaqItem {
+  question: string;
+  questionTa: string;
+  answer: string;
+  answerTa: string;
+}
+
 export interface PublicHomePage {
   heroBadge: string;
   heroBadgeTa: string;
@@ -77,6 +92,18 @@ export interface PublicHomePage {
   ctaCallButtonTa: string;
   ctaWhatsappButton: string;
   ctaWhatsappButtonTa: string;
+  facilitiesLabel: string;
+  facilitiesLabelTa: string;
+  facilitiesTitle: string;
+  facilitiesTitleTa: string;
+  facilities: HomeFacilityItem[];
+  faqLabel: string;
+  faqLabelTa: string;
+  faqTitle: string;
+  faqTitleTa: string;
+  faqSubtitle: string;
+  faqSubtitleTa: string;
+  faqs: HomeFaqItem[];
 }
 
 const str = (val: unknown, fallback: string) =>
@@ -155,6 +182,112 @@ export async function getPublicHomePage(): Promise<PublicHomePage> {
     ctaCallButtonTa: "அவசர அழைப்பு",
     ctaWhatsappButton: "WhatsApp Us",
     ctaWhatsappButtonTa: "வாட்ஸ்அப் செய்யவும்",
+    facilitiesLabel: "Hospital Facilities",
+    facilitiesLabelTa: "மருத்துவமனை வசதிகள்",
+    facilitiesTitle: "Everything Under One Roof",
+    facilitiesTitleTa: "ஒரே கூரையின் கீழ் அனைத்து வசதிகளும்",
+    facilities: [
+      {
+        icon: "Baby",
+        title: "Modern NICU",
+        titleTa: "நவீன NICU பிரிவு",
+        subtitle: "24/7 newborn intensive care",
+        subtitleTa: "24/7 பச்சிளம் குழந்தை பராமரிப்பு",
+      },
+      {
+        icon: "ScanLine",
+        title: "Ultrasound & Scanning",
+        titleTa: "அல்ட்ராசவுண்ட் & ஸ்கேனிங்",
+        subtitle: "Specialist radiology support",
+        subtitleTa: "நிபுணர் கதிரியக்கவியல் சேவை",
+      },
+      {
+        icon: "Ambulance",
+        title: "24/7 Emergency & Labor",
+        titleTa: "24/7 அவசர & பிரசவ பிரிவு",
+        subtitle: "Round-the-clock doctors & nurses",
+        subtitleTa: "இரவு பகல் மருத்துவ சேவை",
+      },
+      {
+        icon: "FlaskConical",
+        title: "Lab & Pharmacy",
+        titleTa: "ஆய்வகம் & மருந்தகம்",
+        subtitle: "On-site blood tests & medicines",
+        subtitleTa: "உடனடி பரிசோதனை & மருந்துகள்",
+      },
+      {
+        icon: "BedDouble",
+        title: "AC Private & General Rooms",
+        titleTa: "AC தனி & பொது அறைகள்",
+        subtitle: "30-bed clean maternity wards",
+        subtitleTa: "30 படுக்கைகள் கொண்ட சுத்தமான வார்டுகள்",
+      },
+      {
+        icon: "Receipt",
+        title: "Transparent Billing",
+        titleTa: "தெளிவான கட்டண விவரம்",
+        subtitle: "Direct UPI / Card / Cash + itemized bills",
+        subtitleTa: "UPI / கார்டு / ரொக்கம் & முழு ரசீது",
+      },
+    ],
+    faqLabel: "Patient FAQs",
+    faqLabelTa: "அடிக்கடி கேட்கப்படும் கேள்விகள்",
+    faqTitle: "Frequently Asked Questions",
+    faqTitleTa: "நோயாளிகளின் பொதுவான கேள்விகள்",
+    faqSubtitle:
+      "Quick answers about emergency admissions, scan timings, NICU, maternity rooms, and billing.",
+    faqSubtitleTa:
+      "அவசர சிகிச்சை, ஸ்கேன் நேரம், NICU, பிரசவ அறைகள் மற்றும் கட்டண விவரங்கள் பற்றிய கேள்விகளுக்கான பதில்கள்.",
+    faqs: [
+      {
+        question: "Is 24/7 emergency and maternity delivery care available?",
+        questionTa: "24/7 அவசர சிகிச்சை மற்றும் பிரசவ சேவை உள்ளதா?",
+        answer:
+          "Yes. Our emergency desk, labor ward, and nursing team are available 24 hours a day, 365 days a year for normal deliveries, C-sections, and urgent medical care.",
+        answerTa:
+          "ஆம். சுகப் பிரசவம், சிசேரியன் மற்றும் அவசர சிகிச்சைக்காக எங்கள் அவசரப் பிரிவு மற்றும் பிரசவ வார்டு 24/7, 365 நாட்களும் செயல்படுகிறது.",
+      },
+      {
+        question: "When are ultrasound and scanning services available?",
+        questionTa: "அல்ட்ராசவுண்ட் மற்றும் ஸ்கேனிங் எப்போது கிடைக்கும்?",
+        answer:
+          "Specialist radiologist Dr. Jayanthi Sai Krishna is available every Tuesday and Saturday, and Dr. Shamim is available by scheduled appointment. Call 9787381234 to confirm your scan slot.",
+        answerTa:
+          "கதிரியக்க நிபுணர் டாக்டர் ஜெயந்தி சாய் கிருஷ்ணா செவ்வாய் மற்றும் சனிக்கிழமைகளிலும், டாக்டர் ஷமிம் முன்பதிவின் அடிப்படையிலும் உள்ளனர். நேரத்தை உறுதி செய்ய 9787381234-க்கு அழைக்கவும்.",
+      },
+      {
+        question: "Do you have a NICU facility for newborns?",
+        questionTa: "பச்சிளம் குழந்தைகளுக்கான NICU வசதி உள்ளதா?",
+        answer:
+          "Yes, Gani Hospital has a modern Neonatal Intensive Care Unit (NICU) equipped to care for premature babies and newborns needing extra monitoring.",
+        answerTa:
+          "ஆம், குறைமாத மற்றும் சிறப்பு கவனிப்பு தேவைப்படும் பச்சிளம் குழந்தைகளுக்கான நவீன NICU வசதி எங்கள் மருத்துவமனையில் உள்ளது.",
+      },
+      {
+        question: "What room options are available for delivery and recovery?",
+        questionTa: "பிரசவத்திற்கு என்ன வகையான அறை வசதிகள் உள்ளன?",
+        answer:
+          "We offer both General Ward beds and comfortable AC Private Rooms as part of our 30-bed facility, so families can choose what suits their needs and budget.",
+        answerTa:
+          "எங்கள் 30 படுக்கை மருத்துவமனையில் பொது வார்டு மற்றும் வசதியான AC தனி அறைகள் ஆகிய இரண்டும் குடும்பங்களின் தேவைக்கேற்ப உள்ளன.",
+      },
+      {
+        question: "Do you accept cashless health insurance or CMCHIS?",
+        questionTa: "காப்பீடு (Insurance) அல்லது CMCHIS வசதி உள்ளதா?",
+        answer:
+          "Currently, treatment is billed directly with transparent estimates via Cash, UPI, or Card. Our reception provides itemized bills and discharge summaries if you wish to claim reimbursement through your personal insurance.",
+        answerTa:
+          "தற்போது நேரடி கட்டண முறையில் (Cash / UPI / Card) வெளிப்படையான கட்டணத்துடன் சிகிச்சை அளிக்கப்படுகிறது. தனிப்பட்ட காப்பீட்டு ரீஇம்பர்ஸ்மென்ட்டிற்கு தேவையான முழு பில் மற்றும் டிஸ்சார்ஜ் சம்மரி வழங்கப்படும்.",
+      },
+      {
+        question: "What are your OPD consultation and visiting hours?",
+        questionTa: "OPD நேரம் மற்றும் பார்வையாளர் நேரம் என்ன?",
+        answer:
+          "Regular OPD runs from 9:00 AM to 9:00 PM. Dr. Baseera Banu consults Mon–Sat (10:30 AM – 2:30 PM & 6:00 PM – 9:00 PM) and Dr. A. Usman consults Mon–Sat (6:00 PM – 9:00 PM). Visiting specialists visit on scheduled days.",
+        answerTa:
+          "OPD நேரம் காலை 9:00 முதல் இரவு 9:00 வரை. டாக்டர் பசீரா பானு திங்கள்–சனி (10:30 AM – 2:30 PM & 6:00 PM – 9:00 PM) மற்றும் டாக்டர் உஸ்மான் திங்கள்–சனி (6:00 PM – 9:00 PM) ஆலோசனை வழங்குகிறார்கள்.",
+      },
+    ],
   };
 
   try {
@@ -182,6 +315,29 @@ export async function getPublicHomePage(): Promise<PublicHomePage> {
             description: str(item.description, ""),
           }))
         : defaults.whyItems;
+
+    const rawFacilities = Array.isArray(raw.facilities) ? raw.facilities : [];
+    const facilities: HomeFacilityItem[] =
+      rawFacilities.length > 0
+        ? rawFacilities.map((item: Record<string, unknown>) => ({
+            icon: str(item.icon, "Building2"),
+            title: str(item.title, ""),
+            titleTa: str(item.titleTa, str(item.title, "")),
+            subtitle: str(item.subtitle, ""),
+            subtitleTa: str(item.subtitleTa, str(item.subtitle, "")),
+          }))
+        : defaults.facilities;
+
+    const rawFaqs = Array.isArray(raw.faqs) ? raw.faqs : [];
+    const faqs: HomeFaqItem[] =
+      rawFaqs.length > 0
+        ? rawFaqs.map((item: Record<string, unknown>) => ({
+            question: str(item.question, ""),
+            questionTa: str(item.questionTa, str(item.question, "")),
+            answer: str(item.answer, ""),
+            answerTa: str(item.answerTa, str(item.answer, "")),
+          }))
+        : defaults.faqs;
 
     return {
       heroBadge: str(raw.heroBadge, defaults.heroBadge),
@@ -245,6 +401,18 @@ export async function getPublicHomePage(): Promise<PublicHomePage> {
       ctaCallButtonTa: str(raw.ctaCallButtonTa, defaults.ctaCallButtonTa),
       ctaWhatsappButton: str(raw.ctaWhatsappButton, defaults.ctaWhatsappButton),
       ctaWhatsappButtonTa: str(raw.ctaWhatsappButtonTa, defaults.ctaWhatsappButtonTa),
+      facilitiesLabel: str(raw.facilitiesLabel, defaults.facilitiesLabel),
+      facilitiesLabelTa: str(raw.facilitiesLabelTa, defaults.facilitiesLabelTa),
+      facilitiesTitle: str(raw.facilitiesTitle, defaults.facilitiesTitle),
+      facilitiesTitleTa: str(raw.facilitiesTitleTa, defaults.facilitiesTitleTa),
+      facilities,
+      faqLabel: str(raw.faqLabel, defaults.faqLabel),
+      faqLabelTa: str(raw.faqLabelTa, defaults.faqLabelTa),
+      faqTitle: str(raw.faqTitle, defaults.faqTitle),
+      faqTitleTa: str(raw.faqTitleTa, defaults.faqTitleTa),
+      faqSubtitle: str(raw.faqSubtitle, defaults.faqSubtitle),
+      faqSubtitleTa: str(raw.faqSubtitleTa, defaults.faqSubtitleTa),
+      faqs,
     };
   } catch {
     return defaults;

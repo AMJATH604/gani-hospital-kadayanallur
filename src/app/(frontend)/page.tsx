@@ -7,6 +7,7 @@ import WhyChooseUs from "@/components/home/WhyChooseUs";
 import TestimonialSlider, { type HomeTestimonialItem } from "@/components/home/TestimonialSlider";
 import CTABand from "@/components/home/CTABand";
 import BlogPreview, { type HomeBlogPostItem } from "@/components/home/BlogPreview";
+import FacilitiesAndFaq from "@/components/home/FacilitiesAndFaq";
 import LocationMap from "@/components/home/LocationMap";
 import { getDoctors, getTestimonials, getBlogPosts } from "@/lib/payload";
 import { getPublicSiteSettings } from "@/lib/site-settings";
@@ -110,6 +111,7 @@ export default async function HomePage() {
       <TestimonialSlider testimonials={testimonials} home={home} />
       <CTABand settings={settings} home={home} />
       <BlogPreview posts={blogPosts} home={home} />
+      <FacilitiesAndFaq home={home} />
       <LocationMap settings={settings} home={home} />
     </>
   );

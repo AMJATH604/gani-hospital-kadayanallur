@@ -482,6 +482,146 @@ export const HomePage: GlobalConfig = {
             },
           ],
         },
+        {
+          label: "Facilities & FAQs",
+          fields: [
+            {
+              name: "facilitiesLabel",
+              type: "text",
+              defaultValue: "Hospital Facilities",
+              label: "Facilities Eyebrow (English)",
+            },
+            {
+              name: "facilitiesLabelTa",
+              type: "text",
+              defaultValue: "மருத்துவமனை வசதிகள்",
+              label: "Facilities Eyebrow (Tamil)",
+            },
+            {
+              name: "facilitiesTitle",
+              type: "text",
+              defaultValue: "Everything Under One Roof",
+              label: "Facilities Title (English)",
+            },
+            {
+              name: "facilitiesTitleTa",
+              type: "text",
+              defaultValue: "ஒரே கூரையின் கீழ் அனைத்து வசதிகளும்",
+              label: "Facilities Title (Tamil)",
+            },
+            {
+              name: "facilities",
+              type: "array",
+              label: "Hospital Facility Badges",
+              maxRows: 8,
+              fields: [
+                {
+                  name: "icon",
+                  type: "select",
+                  defaultValue: "Building2",
+                  options: [
+                    { label: "Baby / NICU", value: "Baby" },
+                    { label: "Scan / Ultrasound", value: "ScanLine" },
+                    { label: "Ambulance / Emergency", value: "Ambulance" },
+                    { label: "Lab / Pharmacy", value: "FlaskConical" },
+                    { label: "Bed / Rooms", value: "BedDouble" },
+                    { label: "Billing / Receipt", value: "Receipt" },
+                    { label: "Building", value: "Building2" },
+                  ],
+                },
+                {
+                  name: "title",
+                  type: "text",
+                  required: true,
+                  label: "Title (English)",
+                },
+                {
+                  name: "titleTa",
+                  type: "text",
+                  label: "Title (Tamil)",
+                },
+                {
+                  name: "subtitle",
+                  type: "text",
+                  label: "Short Note (English)",
+                },
+                {
+                  name: "subtitleTa",
+                  type: "text",
+                  label: "Short Note (Tamil)",
+                },
+              ],
+            },
+            {
+              name: "faqLabel",
+              type: "text",
+              defaultValue: "Patient FAQs",
+              label: "FAQ Eyebrow (English)",
+            },
+            {
+              name: "faqLabelTa",
+              type: "text",
+              defaultValue: "அடிக்கடி கேட்கப்படும் கேள்விகள்",
+              label: "FAQ Eyebrow (Tamil)",
+            },
+            {
+              name: "faqTitle",
+              type: "text",
+              defaultValue: "Frequently Asked Questions",
+              label: "FAQ Title (English)",
+            },
+            {
+              name: "faqTitleTa",
+              type: "text",
+              defaultValue: "நோயாளிகளின் பொதுவான கேள்விகள்",
+              label: "FAQ Title (Tamil)",
+            },
+            {
+              name: "faqSubtitle",
+              type: "textarea",
+              defaultValue:
+                "Quick answers about emergency admissions, scan timings, NICU, maternity rooms, and billing.",
+              label: "FAQ Subtitle (English)",
+            },
+            {
+              name: "faqSubtitleTa",
+              type: "textarea",
+              defaultValue:
+                "அவசர சிகிச்சை, ஸ்கேன் நேரம், NICU, பிரசவ அறைகள் மற்றும் கட்டண விவரங்கள் பற்றிய கேள்விகளுக்கான பதில்கள்.",
+              label: "FAQ Subtitle (Tamil)",
+            },
+            {
+              name: "faqs",
+              type: "array",
+              label: "FAQ Items",
+              maxRows: 12,
+              fields: [
+                {
+                  name: "question",
+                  type: "text",
+                  required: true,
+                  label: "Question (English)",
+                },
+                {
+                  name: "questionTa",
+                  type: "text",
+                  label: "Question (Tamil)",
+                },
+                {
+                  name: "answer",
+                  type: "textarea",
+                  required: true,
+                  label: "Answer (English)",
+                },
+                {
+                  name: "answerTa",
+                  type: "textarea",
+                  label: "Answer (Tamil)",
+                },
+              ],
+            },
+          ],
+        },
       ],
     },
   ],
