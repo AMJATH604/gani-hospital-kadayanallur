@@ -52,6 +52,9 @@ function BookAppointmentContent() {
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bookedSlots, setBookedSlots] = useState<string[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     const doctorParam = searchParams.get("doctor");
@@ -83,6 +86,33 @@ function BookAppointmentContent() {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    if (!formData.date) {
+      setBookedSlots([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingSlots(true);
+    import("@/app/actions")
+      .then(({ getBookedTimeSlots }) => getBookedTimeSlots(formData.date, formData.doctor))
+      .then((slots) => {
+        if (cancelled) return;
+        setBookedSlots(slots);
+        setFormData((prev) =>
+          prev.time && slots.includes(prev.time) ? { ...prev, time: "" } : prev
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setBookedSlots([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingSlots(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [formData.date, formData.doctor]);
+
   const filteredDoctors = formData.department
     ? INITIAL_DOCTORS.filter(
       (doc) =>
@@ -100,8 +130,9 @@ function BookAppointmentContent() {
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
-      const { submitAppointment } = await import("@/app/actions");
+      const { submitAppointment, getBookedTimeSlots } = await import("@/app/actions");
       const result = await submitAppointment({
         patientName: formData.name,
         phone: formData.phone,
@@ -116,13 +147,17 @@ function BookAppointmentContent() {
       });
       if (result.success) {
         setIsSubmitted(true);
+      } else if ("code" in result && result.code === "SLOT_TAKEN") {
+        setSubmitError(result.message);
+        const latest = await getBookedTimeSlots(formData.date, formData.doctor);
+        setBookedSlots(latest);
+        setFormData((prev) => ({ ...prev, time: "" }));
+        setCurrentStep(3);
       } else {
-        // Still show success UI since we save the data client-side
-        setIsSubmitted(true);
+        setSubmitError(result.message || "Failed to book appointment. Please try again.");
       }
     } catch {
-      // If CMS not available, still show success UI
-      setIsSubmitted(true);
+      setSubmitError("Failed to book appointment. Please try again or call us directly.");
     } finally {
       setIsSubmitting(false);
     }
@@ -329,24 +364,48 @@ function BookAppointmentContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      <Clock className="w-4 h-4 inline mr-1" /> Select Time Slot
-                    </label>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block text-sm font-medium text-foreground">
+                        <Clock className="w-4 h-4 inline mr-1" /> Select Time Slot
+                      </label>
+                      {loadingSlots && (
+                        <span className="text-xs text-muted">Checking availability...</span>
+                      )}
+                    </div>
+                    {submitError && (
+                      <div className="mb-4 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700">
+                        {submitError}
+                      </div>
+                    )}
                     {Object.entries(timeSlots).map(([period, slots]) => (
                       <div key={period} className="mb-4">
                         <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">{period}</p>
                         <div className="flex flex-wrap gap-2">
-                          {slots.map((slot) => (
-                            <button
-                              key={slot}
-                              onClick={() => updateField("time", slot)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${formData.time === slot
-                                  ? "bg-primary text-white" : "bg-warm-white border border-border text-foreground hover:border-primary"
+                          {slots.map((slot) => {
+                            const isBooked = bookedSlots.includes(slot);
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                disabled={isBooked}
+                                onClick={() => updateField("time", slot)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all inline-flex items-center gap-1.5 ${
+                                  isBooked
+                                    ? "bg-muted/15 border border-border/60 text-muted/70 cursor-not-allowed line-through"
+                                    : formData.time === slot
+                                    ? "bg-primary text-white"
+                                    : "bg-warm-white border border-border text-foreground hover:border-primary"
                                 }`}
-                            >
-                              {slot}
-                            </button>
-                          ))}
+                              >
+                                <span>{slot}</span>
+                                {isBooked && (
+                                  <span className="no-underline inline-block text-[10px] font-semibold uppercase text-red-500">
+                                    Booked
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     ))}
@@ -417,6 +476,11 @@ function BookAppointmentContent() {
                 <motion.div key="step5" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
                   <h3 className="font-heading font-bold text-xl text-foreground mb-1">Review & Confirm</h3>
                   <p className="text-muted text-sm mb-6">Please review your appointment details</p>
+                  {submitError && (
+                    <div className="mb-4 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700">
+                      {submitError}
+                    </div>
+                  )}
                   <div className="space-y-4">
                     {[
                       { label: "Department", value: formData.department, step: 1 },

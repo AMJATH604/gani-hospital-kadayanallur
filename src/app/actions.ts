@@ -1,10 +1,71 @@
 "use server";
 
 import { getPayloadClient } from "@/lib/payload";
+import type { Payload, Where } from "payload";
 import {
   sendAppointmentWhatsAppNotification,
   sendPatientBookingReceivedWhatsApp,
 } from "@/lib/whatsapp-notify";
+
+const MAX_BOOKINGS_PER_SLOT = 1;
+
+async function findDoctorIdByName(
+  payload: Payload,
+  doctorName?: string
+): Promise<number | undefined> {
+  if (!doctorName || doctorName === "Any Available Doctor") return undefined;
+  const doctorResult = await payload.find({
+    collection: "doctors",
+    where: { name: { equals: doctorName } },
+    limit: 1,
+  });
+  return doctorResult.docs[0] ? (doctorResult.docs[0].id as number) : undefined;
+}
+
+/**
+ * Return time slots already booked (pending/confirmed) for a given date (and optional doctor).
+ */
+export async function getBookedTimeSlots(
+  date: string,
+  doctor?: string
+): Promise<string[]> {
+  if (!date) return [];
+  try {
+    const payload = await getPayloadClient();
+    const start = new Date(`${date}T00:00:00.000Z`);
+    if (Number.isNaN(start.getTime())) return [];
+    const end = new Date(start.getTime() + 86400000);
+
+    const doctorId = await findDoctorIdByName(payload, doctor);
+    const where: Where = {
+      and: [
+        { appointmentDate: { greater_than_equal: start.toISOString() } },
+        { appointmentDate: { less_than: end.toISOString() } },
+        { status: { not_equals: "cancelled" } },
+        ...(doctorId ? [{ doctor: { equals: doctorId } }] : []),
+      ],
+    };
+
+    const existing = await payload.find({
+      collection: "appointments",
+      where,
+      limit: 100,
+    });
+
+    const counts: Record<string, number> = {};
+    for (const doc of existing.docs) {
+      const slot = String((doc as unknown as Record<string, unknown>).timeSlot || "");
+      if (slot) counts[slot] = (counts[slot] || 0) + 1;
+    }
+
+    return Object.entries(counts)
+      .filter(([, count]) => count >= MAX_BOOKINGS_PER_SLOT)
+      .map(([slot]) => slot);
+  } catch (error) {
+    console.error("Failed to fetch booked slots:", error);
+    return [];
+  }
+}
 
 interface AppointmentData {
   patientName: string;
@@ -31,18 +92,17 @@ export async function submitAppointment(data: AppointmentData) {
   try {
     const payload = await getPayloadClient();
 
-    // Look up doctor by name if provided (not "Any Available Doctor")
-    let doctorId: number | undefined;
-    if (data.doctor && data.doctor !== "Any Available Doctor") {
-      const doctorResult = await payload.find({
-        collection: "doctors",
-        where: { name: { equals: data.doctor } },
-        limit: 1,
-      });
-      if (doctorResult.docs[0]) {
-        doctorId = doctorResult.docs[0].id as number;
-      }
+    // Prevent double-booking the same slot
+    const bookedSlots = await getBookedTimeSlots(data.appointmentDate, data.doctor);
+    if (bookedSlots.includes(data.timeSlot)) {
+      return {
+        success: false,
+        code: "SLOT_TAKEN" as const,
+        message: "This time slot was just booked. Please select another available time.",
+      };
     }
+
+    const doctorId = await findDoctorIdByName(payload, data.doctor);
 
     // Look up department by name if provided
     let departmentId: number | undefined;
