@@ -35,6 +35,28 @@ const timeSlots = {
   Evening: ["5:00 PM", "5:30 PM", "6:00 PM", "6:30 PM", "7:00 PM", "7:30 PM", "8:00 PM"],
 };
 
+function getLocalDateString(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function isSlotPassedForDate(slot: string, selectedDate: string): boolean {
+  if (!selectedDate || selectedDate !== getLocalDateString()) return false;
+  const match = slot.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return false;
+  let hours = parseInt(match[1], 10);
+  const mins = parseInt(match[2], 10);
+  const period = match[3].toUpperCase();
+  if (period === "PM" && hours !== 12) hours += 12;
+  if (period === "AM" && hours === 12) hours = 0;
+
+  const now = new Date();
+  const currentMins = now.getHours() * 60 + now.getMinutes() + 15;
+  return hours * 60 + mins <= currentMins;
+}
+
 function BookAppointmentContent() {
   const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
@@ -99,7 +121,9 @@ function BookAppointmentContent() {
         if (cancelled) return;
         setBookedSlots(slots);
         setFormData((prev) =>
-          prev.time && slots.includes(prev.time) ? { ...prev, time: "" } : prev
+          prev.time && (slots.includes(prev.time) || isSlotPassedForDate(prev.time, formData.date))
+            ? { ...prev, time: "" }
+            : prev
         );
       })
       .catch(() => {
@@ -364,8 +388,8 @@ function BookAppointmentContent() {
                       type="date"
                       value={formData.date}
                       onChange={(e) => updateField("date", e.target.value)}
-                      min={new Date(Date.now() + 86400000).toISOString().split("T")[0]}
-                      max={new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0]}
+                      min={getLocalDateString()}
+                      max={getLocalDateString(new Date(Date.now() + 30 * 86400000))}
                       className="w-full px-4 py-2.5 rounded-xl border border-border bg-warm-white text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                     />
                   </div>
@@ -383,38 +407,55 @@ function BookAppointmentContent() {
                         {submitError}
                       </div>
                     )}
-                    {Object.entries(timeSlots).map(([period, slots]) => (
-                      <div key={period} className="mb-4">
-                        <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">{period}</p>
-                        <div className="flex flex-wrap gap-2">
-                          {slots.map((slot) => {
-                            const isBooked = bookedSlots.includes(slot);
-                            return (
-                              <button
-                                key={slot}
-                                type="button"
-                                disabled={isBooked}
-                                onClick={() => updateField("time", slot)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all inline-flex items-center gap-1.5 ${
-                                  isBooked
-                                    ? "bg-muted/15 border border-border/60 text-muted/70 cursor-not-allowed line-through"
-                                    : formData.time === slot
-                                    ? "bg-primary text-white"
-                                    : "bg-warm-white border border-border text-foreground hover:border-primary"
-                                }`}
-                              >
-                                <span>{slot}</span>
-                                {isBooked && (
-                                  <span className="no-underline inline-block text-[10px] font-semibold uppercase text-red-500">
-                                    Booked
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
+                    {(() => {
+                      const visiblePeriods = Object.entries(timeSlots)
+                        .map(([period, slots]) => [
+                          period,
+                          slots.filter((slot) => !isSlotPassedForDate(slot, formData.date)),
+                        ] as const)
+                        .filter(([, slots]) => slots.length > 0);
+
+                      if (visiblePeriods.length === 0) {
+                        return (
+                          <p className="text-xs sm:text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+                            All time slots for today have passed. Please select tomorrow or a future date.
+                          </p>
+                        );
+                      }
+
+                      return visiblePeriods.map(([period, slots]) => (
+                        <div key={period} className="mb-4">
+                          <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">{period}</p>
+                          <div className="flex flex-wrap gap-2">
+                            {slots.map((slot) => {
+                              const isBooked = bookedSlots.includes(slot);
+                              return (
+                                <button
+                                  key={slot}
+                                  type="button"
+                                  disabled={isBooked}
+                                  onClick={() => updateField("time", slot)}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all inline-flex items-center gap-1.5 ${
+                                    isBooked
+                                      ? "bg-muted/15 border border-border/60 text-muted/70 cursor-not-allowed line-through"
+                                      : formData.time === slot
+                                      ? "bg-primary text-white"
+                                      : "bg-warm-white border border-border text-foreground hover:border-primary"
+                                  }`}
+                                >
+                                  <span>{slot}</span>
+                                  {isBooked && (
+                                    <span className="no-underline inline-block text-[10px] font-semibold uppercase text-red-500">
+                                      Booked
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ));
+                    })()}
                   </div>
                 </motion.div>
               )}
