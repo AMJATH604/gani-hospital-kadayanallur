@@ -650,30 +650,33 @@ export default function DischargeClient({
         {/* Printable A4 Letterhead */}
         <div className="lg:col-span-8 print:col-span-12">
           {selectedPrint ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5 print:border-0 print:p-0">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5 print:border-0 print:p-0 text-slate-900 font-sans">
               <div className="border-b-2 border-[#1B3B7B] pb-4 flex flex-wrap items-start justify-between gap-4">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3.5">
                   <HospitalLogo className="w-12 h-12 shrink-0" />
                   <div>
-                    <h2 className="font-display text-xl font-bold text-[#1B3B7B]">
+                    <h2 className="font-sans text-xl font-bold tracking-tight text-[#1B3B7B]">
                       GANI HOSPITAL — DISCHARGE SUMMARY
                     </h2>
+                    <p className="text-xs font-semibold text-slate-700">
+                      Maternity, Child Care &amp; Multi-Specialty Hospital · 24/7 Emergency
+                    </p>
                     <p className="text-xs text-slate-600 mt-0.5">
                       314-A, Main Bazaar Road, Kadayanallur · Cell: 7695858677 / 9787381234 · Ph: 04633 - 299300
                     </p>
                   </div>
                 </div>
-                <div className="text-right text-xs">
+                <div className="text-right text-sm">
                   <p className="font-mono font-bold text-[#102654]">
                     {selectedPrint.summaryNo}
                   </p>
-                  <p className="text-slate-500 uppercase">
+                  <p className="text-xs font-semibold text-slate-600 uppercase">
                     {selectedPrint.dischargeType} · {selectedPrint.status}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-sm bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div><strong>Patient:</strong> {selectedPrint.patientName}</div>
                 <div><strong>Phone:</strong> {selectedPrint.phone}</div>
                 <div><strong>UHID:</strong> {selectedPrint.uhid || "—"}</div>
@@ -685,7 +688,7 @@ export default function DischargeClient({
                 <div><strong>Follow-Up:</strong> {selectedPrint.followUpDate || "—"}</div>
               </div>
 
-              <div className="space-y-3 text-xs sm:text-sm text-slate-700">
+              <div className="space-y-3 text-sm leading-relaxed text-slate-800">
                 {selectedPrint.chiefComplaints && (
                   <p><strong>Chief Complaints:</strong> {selectedPrint.chiefComplaints}</p>
                 )}
@@ -708,7 +711,7 @@ export default function DischargeClient({
                   <p className="text-xs font-bold uppercase tracking-wider text-[#102654] mb-2">
                     Discharge Medications
                   </p>
-                  <table className="w-full text-xs border border-slate-200">
+                  <table className="w-full text-sm border border-slate-200">
                     <thead className="bg-slate-50">
                       <tr>
                         <th className="py-2 px-3 text-left border-b">Medicine</th>
@@ -731,7 +734,7 @@ export default function DischargeClient({
                 </div>
               )}
 
-              <div className="space-y-2 text-xs text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div className="space-y-2 text-sm leading-relaxed text-slate-800 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 {selectedPrint.adviceAndDiet && (
                   <p><strong>Advice &amp; Diet:</strong> {selectedPrint.adviceAndDiet}</p>
                 )}

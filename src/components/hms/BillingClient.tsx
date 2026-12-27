@@ -325,26 +325,34 @@ export default function BillingClient({
             </div>
           </div>
 
-          {/* Printable Receipt Preview */}
+          {/* Printable Medical Receipt Preview */}
           {printInvoice && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-              <div className="flex items-start justify-between border-b-2 border-[#1B3B7B] pb-3">
-                <div className="flex items-center gap-3">
-                  <HospitalLogo className="w-11 h-11 shrink-0" />
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5 print:border-0 print:p-0 text-slate-900">
+              <div className="flex items-start justify-between border-b-2 border-[#1B3B7B] pb-4 gap-4">
+                <div className="flex items-center gap-3.5">
+                  <HospitalLogo className="w-12 h-12 shrink-0" />
                   <div>
-                    <h3 className="font-display text-lg font-bold text-[#1B3B7B]">
-                      GANI HOSPITAL — RECEIPT
+                    <h3 className="font-sans text-xl font-bold tracking-tight text-[#1B3B7B]">
+                      GANI HOSPITAL
                     </h3>
-                    <p className="text-xs text-slate-500">
-                      314-A, Main Bazaar Road, Kadayanallur · Ph: 7695858677 / 04633 - 299300
+                    <p className="text-xs font-semibold text-slate-700">
+                      Maternity, Child Care &amp; Multi-Specialty Hospital · 24/7 Emergency
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      314-A, Main Bazaar Road, Kadayanallur · Cell: 7695858677 · Ph: 04633 - 299300
                     </p>
                   </div>
                 </div>
-                <div className="text-right text-xs">
+                <div className="text-right text-sm">
+                  <span className="inline-block px-2.5 py-0.5 rounded bg-[#1B3B7B] text-white text-xs font-bold uppercase tracking-wider mb-1">
+                    Official Receipt
+                  </span>
                   <p className="font-mono font-bold text-slate-900">{printInvoice.invoiceNo}</p>
-                  <p className="text-slate-500 uppercase">{printInvoice.paymentMode}</p>
+                  <p className="text-xs font-semibold text-slate-700 uppercase">
+                    Mode: {printInvoice.paymentMode}
+                  </p>
                   {printInvoice.createdAt && (
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-600">
                       {new Date(printInvoice.createdAt).toLocaleString("en-IN", {
                         timeZone: "Asia/Kolkata",
                         day: "2-digit",
@@ -358,21 +366,41 @@ export default function BillingClient({
                 </div>
               </div>
 
-              <div className="text-xs sm:text-sm flex justify-between">
-                <span>
-                  <strong>Patient:</strong> {printInvoice.patientName} ({printInvoice.phone})
-                </span>
-                <span>
-                  <strong>Category:</strong> {printInvoice.category}
-                </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-sm">
+                <div>
+                  <span className="text-slate-600">Patient Name:</span>{" "}
+                  <strong className="text-slate-900">{printInvoice.patientName}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-600">Mobile:</span>{" "}
+                  <strong className="text-slate-900">{printInvoice.phone}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-600">Department / Category:</span>{" "}
+                  <strong className="text-slate-900">{printInvoice.category}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-600">Payment Status:</span>{" "}
+                  <strong className="uppercase text-emerald-700">{printInvoice.status}</strong>
+                </div>
               </div>
 
-              <table className="w-full text-xs sm:text-sm border-t border-b border-slate-200">
+              <table className="w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
+                <thead className="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider">
+                  <tr>
+                    <th className="py-2.5 px-3 text-left border-b border-slate-200">
+                      Particulars / Medical Service
+                    </th>
+                    <th className="py-2.5 px-3 text-right border-b border-slate-200">
+                      Amount (₹)
+                    </th>
+                  </tr>
+                </thead>
                 <tbody>
                   {printInvoice.items.map((it, idx) => (
                     <tr key={idx} className="border-b border-slate-100 last:border-0">
-                      <td className="py-2">{it.label}</td>
-                      <td className="py-2 text-right font-semibold tabular-nums">
+                      <td className="py-2.5 px-3 font-medium text-slate-900">{it.label}</td>
+                      <td className="py-2.5 px-3 text-right font-semibold tabular-nums text-slate-900">
                         ₹{it.amount.toLocaleString("en-IN")}
                       </td>
                     </tr>
@@ -380,11 +408,24 @@ export default function BillingClient({
                 </tbody>
               </table>
 
-              <div className="flex justify-between items-center text-sm font-bold text-slate-900">
-                <span className="inline-flex items-center gap-1.5 text-emerald-700 text-xs">
-                  <CheckCircle2 className="w-4 h-4" /> Paid: ₹{printInvoice.advancePaid.toLocaleString("en-IN")}
+              <div className="flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-slate-200 text-base font-bold text-slate-900">
+                <span className="inline-flex items-center gap-1.5 text-emerald-700 text-sm">
+                  <CheckCircle2 className="w-4 h-4" /> Amount Paid: ₹{printInvoice.advancePaid.toLocaleString("en-IN")}
                 </span>
-                <span>Total: ₹{printInvoice.totalAmount.toLocaleString("en-IN")}</span>
+                {printInvoice.totalAmount - printInvoice.advancePaid > 0 && (
+                  <span className="text-sm text-[#E04F5F]">
+                    Balance Due: ₹{(printInvoice.totalAmount - printInvoice.advancePaid).toLocaleString("en-IN")}
+                  </span>
+                )}
+                <span>Total Bill: ₹{printInvoice.totalAmount.toLocaleString("en-IN")}</span>
+              </div>
+
+              <div className="flex items-end justify-between pt-6 text-xs text-slate-600">
+                <p>Thank you for choosing Gani Hospital. Wishing you a speedy recovery.</p>
+                <div className="text-center border-t border-slate-300 pt-1.5 px-4">
+                  <p className="font-semibold text-slate-800">Authorized Signatory</p>
+                  <p>Billing &amp; Accounts</p>
+                </div>
               </div>
             </div>
           )}

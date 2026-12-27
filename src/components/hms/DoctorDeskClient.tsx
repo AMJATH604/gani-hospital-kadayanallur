@@ -279,15 +279,25 @@ export default function DoctorDeskClient({
         {/* Active Consultation & Printable Letterhead */}
         <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
           {/* Print Letterhead */}
-          <div className="hidden print:flex items-center gap-3 border-b-2 border-[#1B3B7B] pb-3 mb-4">
-            <HospitalLogo className="w-12 h-12 shrink-0" />
-            <div>
-              <h2 className="text-xl font-bold text-[#1B3B7B]">
-                GANI HOSPITAL — MATERNITY &amp; MULTI-SPECIALTY
-              </h2>
-              <p className="text-xs text-slate-600">
-                314-A, Main Bazaar Road, Kadayanallur · Cell: 7695858677 / 9787381234 · Ph: 04633-299300
-              </p>
+          <div className="hidden print:flex items-center justify-between gap-4 border-b-2 border-[#1B3B7B] pb-4 mb-4">
+            <div className="flex items-center gap-3.5">
+              <HospitalLogo className="w-12 h-12 shrink-0" />
+              <div>
+                <h2 className="font-sans text-xl font-bold tracking-tight text-[#1B3B7B]">
+                  GANI HOSPITAL
+                </h2>
+                <p className="text-xs font-semibold text-slate-800">
+                  Maternity, Child Care &amp; Multi-Specialty Hospital · 24/7 Emergency
+                </p>
+                <p className="text-xs text-slate-600">
+                  314-A, Main Bazaar Road, Kadayanallur · Cell: 7695858677 / 9787381234 · Ph: 04633 - 299300
+                </p>
+              </div>
+            </div>
+            <div className="text-right text-xs text-slate-700">
+              <p className="font-bold text-[#102654]">Dr. A. Usman, M.B.B.S., Dip. Diab.</p>
+              <p className="font-bold text-[#102654]">Dr. Baseera Banu, M.B.B.S., DGO., M.S. (OG)</p>
+              <p className="text-slate-500 mt-0.5">OP CONSULTATION &amp; Rx SLIP</p>
             </div>
           </div>
 
@@ -412,7 +422,7 @@ export default function DoctorDeskClient({
                   value={prescription}
                   onChange={(e) => setPrescription(e.target.value)}
                   placeholder={"1. Tab. Paracetamol 500mg — 1-0-1 x 3 days\n2. Cap. Folic Acid 5mg — 0-1-0 x 30 days"}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-[#1B3B7B]"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm sm:text-base font-sans leading-relaxed text-slate-900 focus:outline-none focus:border-[#1B3B7B]"
                 />
               </div>
 

@@ -13,7 +13,9 @@ import {
   Send,
   Trash2,
   Receipt,
+  Printer,
 } from "lucide-react";
+import HospitalLogo from "@/components/shared/HospitalLogo";
 import type { HmsLabReport } from "@/lib/hms-db";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import { INITIAL_DOCTORS } from "@/lib/constants";
@@ -39,6 +41,7 @@ export default function LabRadiologyClient({ initialReports }: Props) {
 
   // Draft result text per report id
   const [resultDrafts, setResultDrafts] = useState<Record<number, string>>({});
+  const [selectedPrintReport, setSelectedPrintReport] = useState<HmsLabReport | null>(null);
 
   const filtered = reports.filter((r) => {
     if (filterStatus !== "all" && r.status !== filterStatus) return false;
@@ -118,7 +121,7 @@ export default function LabRadiologyClient({ initialReports }: Props) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="print:hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#102654]">
             Laboratory & Radiology Worklist
@@ -142,7 +145,7 @@ export default function LabRadiologyClient({ initialReports }: Props) {
       {/* Create Order Form */}
       <form
         onSubmit={handleCreateOrder}
-        className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm"
+        className="print:hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm"
       >
         <div className="flex items-center gap-2 mb-4">
           <div className="w-8 h-8 rounded-lg bg-[#1B3B7B]/10 text-[#1B3B7B] flex items-center justify-center">
@@ -221,7 +224,7 @@ export default function LabRadiologyClient({ initialReports }: Props) {
       </form>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="inline-flex bg-white border border-slate-200 rounded-xl p-1 gap-1">
           {(["all", "pending", "ready"] as const).map((tab) => (
             <button
@@ -252,7 +255,7 @@ export default function LabRadiologyClient({ initialReports }: Props) {
       </div>
 
       {/* Worklist Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div className="print:hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -374,6 +377,19 @@ export default function LabRadiologyClient({ initialReports }: Props) {
                         >
                           <Receipt className="w-3 h-3" /> Bill
                         </Link>
+                        {item.status === "ready" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedPrintReport(item);
+                              setTimeout(() => window.print(), 100);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 hover:border-[#1B3B7B] text-slate-700 text-[11px] font-semibold"
+                            title="Print Official Lab Report"
+                          >
+                            <Printer className="w-3 h-3" /> Print
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={busyId === item.id}
@@ -392,6 +408,81 @@ export default function LabRadiologyClient({ initialReports }: Props) {
           </table>
         </div>
       </div>
+
+      {/* Printable Official Medical Lab / Radiology Report */}
+      {selectedPrintReport && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5 print:border-0 print:p-0 text-slate-900">
+          <div className="flex flex-wrap items-start justify-between border-b-2 border-[#1B3B7B] pb-4 gap-4">
+            <div className="flex items-center gap-3.5">
+              <HospitalLogo className="w-12 h-12 shrink-0" />
+              <div>
+                <h2 className="font-sans text-xl font-bold tracking-tight text-[#1B3B7B]">
+                  GANI HOSPITAL — DIAGNOSTICS &amp; LAB REPORT
+                </h2>
+                <p className="text-xs font-semibold text-slate-700">
+                  Clinical Laboratory &amp; Ultrasound / Radiology Department
+                </p>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  314-A, Main Bazaar Road, Kadayanallur · Cell: 7695858677 · Ph: 04633 - 299300
+                </p>
+              </div>
+            </div>
+            <div className="text-right text-xs">
+              <span className="inline-block px-2.5 py-0.5 rounded bg-emerald-700 text-white font-bold uppercase mb-1">
+                Verified Report
+              </span>
+              <p className="font-semibold text-slate-700">
+                {selectedPrintReport.createdAt
+                  ? new Date(selectedPrintReport.createdAt).toLocaleString("en-IN", {
+                      timeZone: "Asia/Kolkata",
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm">
+            <div>
+              <span className="text-slate-600">Patient Name:</span>{" "}
+              <strong className="text-slate-900">{selectedPrintReport.patientName}</strong>
+            </div>
+            <div>
+              <span className="text-slate-600">Mobile:</span>{" "}
+              <strong className="text-slate-900">{selectedPrintReport.phone}</strong>
+            </div>
+            <div>
+              <span className="text-slate-600">Investigation:</span>{" "}
+              <strong className="text-slate-900">{selectedPrintReport.testName}</strong>
+            </div>
+            <div>
+              <span className="text-slate-600">Referred By:</span>{" "}
+              <strong className="text-slate-900">{selectedPrintReport.orderedBy}</strong>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 p-5 space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#1B3B7B]">
+              Clinical Findings / Result Summary
+            </p>
+            <p className="text-base leading-relaxed font-medium text-slate-900 whitespace-pre-wrap">
+              {selectedPrintReport.resultSummary}
+            </p>
+          </div>
+
+          <div className="flex items-end justify-between pt-8 text-xs text-slate-600">
+            <p>Note: Correlate clinically with treating physician.</p>
+            <div className="text-center border-t border-slate-300 pt-1.5 px-5">
+              <p className="font-semibold text-slate-800">Lab / Radiology In-Charge</p>
+              <p>Gani Hospital Diagnostics</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
