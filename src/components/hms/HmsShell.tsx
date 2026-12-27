@@ -16,6 +16,7 @@ import {
   Receipt,
   BarChart3,
   UserCircle2,
+  Users,
   LogOut,
   Menu,
   X,
@@ -49,6 +50,7 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
     title: "Front Office",
     items: [
       { label: "OPD Queue & Check-In", href: "/hms/front-office", icon: ClipboardList },
+      { label: "Patients & UHID", href: "/hms/patients", icon: Users },
       { label: "Token Board (TV)", href: "/token-board", icon: Tv, external: true },
     ],
   },
@@ -57,8 +59,8 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
     items: [
       { label: "Doctor Desk & Rx", href: "/hms/doctor", icon: Stethoscope },
       { label: "Nurse Vitals", href: "/hms/nurse", icon: HeartPulse },
-      { label: "IPD & 30-Bed Wards", href: "/hms?module=ipd", icon: BedDouble, badge: "P2" },
-      { label: "Maternity & NICU", href: "/hms?module=maternity", icon: Baby, badge: "P2" },
+      { label: "IPD & 30-Bed Wards", href: "/hms/ipd", icon: BedDouble },
+      { label: "Maternity, NICU & OT", href: "/hms/maternity", icon: Baby },
     ],
   },
   {
@@ -71,7 +73,7 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
   {
     title: "Finance & Portals",
     items: [
-      { label: "Billing & Receipts", href: "/hms?module=billing", icon: Receipt, badge: "P2" },
+      { label: "Billing & Receipts", href: "/hms/billing", icon: Receipt },
       { label: "Reports & MIS", href: "/hms?module=reports", icon: BarChart3, badge: "P3" },
       { label: "Patient Portal", href: "/portal", icon: UserCircle2, external: true },
     ],

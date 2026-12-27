@@ -57,6 +57,78 @@ export interface HmsOpdToken {
   calledAt: string | null;
 }
 
+export interface HmsBed {
+  id: number;
+  wardName: "General Ward" | "AC Private" | "Labor Ward" | "NICU";
+  bedNumber: string;
+  status: "available" | "occupied" | "cleaning";
+  patientName: string;
+  patientPhone: string;
+  doctorName: string;
+  admittedAt: string | null;
+}
+
+export interface HmsPatient {
+  id: number;
+  uhid: string;
+  fullName: string;
+  phone: string;
+  age: number | null;
+  gender: string | null;
+  bloodGroup: string | null;
+  address: string | null;
+  createdAt: string;
+}
+
+export interface HmsMaternityCase {
+  id: number;
+  patientName: string;
+  phone: string;
+  caseType: "anc" | "delivery";
+  lmpDate: string;
+  eddDate: string;
+  riskTag: string;
+  deliveryType: string;
+  babyGender: string;
+  birthWeight: string;
+  apgar: string;
+  nicuAdmitted: boolean;
+  doctorName: string;
+  notes: string;
+  createdAt: string;
+}
+
+export interface HmsOtCase {
+  id: number;
+  patientName: string;
+  procedureName: string;
+  departmentName: string;
+  surgeonName: string;
+  anesthetistName: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  status: "scheduled" | "in_ot" | "completed";
+}
+
+export interface HmsInvoiceItem {
+  label: string;
+  amount: number;
+}
+
+export interface HmsInvoice {
+  id: number;
+  invoiceNo: string;
+  patientName: string;
+  phone: string;
+  category: string;
+  items: HmsInvoiceItem[];
+  totalAmount: number;
+  advancePaid: number;
+  paymentMode: "cash" | "upi" | "card";
+  status: "paid" | "partial" | "pending";
+  createdAt: string;
+}
+
 let tablesReady = false;
 
 export async function ensureHmsTables(): Promise<void> {
@@ -103,6 +175,70 @@ export async function ensureHmsTables(): Promise<void> {
       notes TEXT DEFAULT '',
       created_at TIMESTAMPTZ DEFAULT NOW(),
       called_at TIMESTAMPTZ
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_beds (
+      id SERIAL PRIMARY KEY,
+      ward_name VARCHAR(64) NOT NULL,
+      bed_number VARCHAR(32) UNIQUE NOT NULL,
+      status VARCHAR(32) NOT NULL DEFAULT 'available',
+      patient_name VARCHAR(255) DEFAULT '',
+      patient_phone VARCHAR(32) DEFAULT '',
+      doctor_name VARCHAR(255) DEFAULT '',
+      admitted_at TIMESTAMPTZ
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_maternity_cases (
+      id SERIAL PRIMARY KEY,
+      patient_name VARCHAR(255) NOT NULL,
+      phone VARCHAR(32) NOT NULL,
+      case_type VARCHAR(32) NOT NULL DEFAULT 'anc',
+      lmp_date VARCHAR(32) DEFAULT '',
+      edd_date VARCHAR(32) DEFAULT '',
+      risk_tag VARCHAR(64) DEFAULT 'Normal',
+      delivery_type VARCHAR(64) DEFAULT '',
+      baby_gender VARCHAR(32) DEFAULT '',
+      birth_weight VARCHAR(32) DEFAULT '',
+      apgar VARCHAR(32) DEFAULT '',
+      nicu_admitted BOOLEAN DEFAULT FALSE,
+      doctor_name VARCHAR(255) DEFAULT 'Dr. Baseera Banu',
+      notes TEXT DEFAULT '',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_ot_schedule (
+      id SERIAL PRIMARY KEY,
+      patient_name VARCHAR(255) NOT NULL,
+      procedure_name VARCHAR(255) NOT NULL,
+      department_name VARCHAR(120) NOT NULL,
+      surgeon_name VARCHAR(255) NOT NULL,
+      anesthetist_name VARCHAR(255) DEFAULT 'On-Call Anesthesiologist',
+      scheduled_date VARCHAR(32) NOT NULL,
+      scheduled_time VARCHAR(32) NOT NULL,
+      status VARCHAR(32) NOT NULL DEFAULT 'scheduled',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_invoices (
+      id SERIAL PRIMARY KEY,
+      invoice_no VARCHAR(32) UNIQUE NOT NULL,
+      patient_name VARCHAR(255) NOT NULL,
+      phone VARCHAR(32) NOT NULL,
+      category VARCHAR(64) NOT NULL DEFAULT 'OPD',
+      items_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      total_amount INTEGER NOT NULL DEFAULT 0,
+      advance_paid INTEGER NOT NULL DEFAULT 0,
+      payment_mode VARCHAR(24) NOT NULL DEFAULT 'upi',
+      status VARCHAR(24) NOT NULL DEFAULT 'paid',
+      created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
 

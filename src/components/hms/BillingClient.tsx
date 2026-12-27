@@ -1,0 +1,271 @@
+"use client";
+
+import { useState } from "react";
+import { Receipt, Printer, CheckCircle2 } from "lucide-react";
+import type { HmsInvoice } from "@/lib/hms-db";
+
+export default function BillingClient({
+  initialInvoices,
+}: {
+  initialInvoices: HmsInvoice[];
+}) {
+  const [invoices, setInvoices] = useState<HmsInvoice[]>(initialInvoices);
+  const [patientName, setPatientName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [category, setCategory] = useState("OPD");
+  const [itemLabel, setItemLabel] = useState("Doctor Consultation");
+  const [itemAmount, setItemAmount] = useState("300");
+  const [advancePaid, setAdvancePaid] = useState("300");
+  const [paymentMode, setPaymentMode] = useState<"upi" | "cash" | "card">("upi");
+  const [printInvoice, setPrintInvoice] = useState<HmsInvoice | null>(
+    initialInvoices[0] || null
+  );
+  const [busy, setBusy] = useState(false);
+
+  const reload = async () => {
+    const { getHmsInvoices } = await import("@/app/hms/phase2-actions");
+    const fresh = await getHmsInvoices();
+    setInvoices(fresh);
+    if (fresh[0]) setPrintInvoice(fresh[0]);
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!patientName.trim() || !phone.trim()) return;
+    setBusy(true);
+    try {
+      const { createHmsInvoice } = await import("@/app/hms/phase2-actions");
+      await createHmsInvoice({
+        patientName,
+        phone,
+        category,
+        items: [{ label: itemLabel, amount: parseInt(itemAmount || "0", 10) }],
+        advancePaid: parseInt(advancePaid || "0", 10),
+        paymentMode,
+      });
+      setPatientName("");
+      setPhone("");
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSettle = async (id: number) => {
+    const { settleHmsInvoice } = await import("@/app/hms/phase2-actions");
+    await settleHmsInvoice(id);
+    await reload();
+  };
+
+  const totalCollected = invoices.reduce((s, i) => s + i.advancePaid, 0);
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-slate-900">
+            Billing, Advances &amp; Receipts
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Generate itemized OPD/IPD/Maternity bills (Cash, UPI, Card) and print patient receipts.
+          </p>
+        </div>
+        <span className="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full">
+          Total Collected: ₹{totalCollected.toLocaleString("en-IN")}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form
+          onSubmit={handleCreate}
+          className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 h-fit print:hidden"
+        >
+          <h2 className="font-heading font-semibold text-sm text-slate-900 flex items-center gap-2">
+            <Receipt className="w-4 h-4 text-[#E04F5F]" /> Create Invoice / Receipt
+          </h2>
+          <input
+            type="text"
+            required
+            value={patientName}
+            onChange={(e) => setPatientName(e.target.value)}
+            placeholder="Patient Name *"
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+          <input
+            type="tel"
+            required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Mobile Number *"
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="px-2.5 py-2 rounded-xl border border-slate-200 text-sm"
+            >
+              <option value="OPD">OPD</option>
+              <option value="Maternity">Maternity</option>
+              <option value="IPD">IPD Room</option>
+              <option value="Scan/Lab">Scan / Lab</option>
+            </select>
+            <select
+              value={paymentMode}
+              onChange={(e) => setPaymentMode(e.target.value as "upi" | "cash" | "card")}
+              className="px-2.5 py-2 rounded-xl border border-slate-200 text-sm"
+            >
+              <option value="upi">UPI</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+            </select>
+          </div>
+          <input
+            type="text"
+            value={itemLabel}
+            onChange={(e) => setItemLabel(e.target.value)}
+            placeholder="Service / Charge Label"
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[11px] text-slate-500 mb-1">Total (₹)</label>
+              <input
+                type="number"
+                value={itemAmount}
+                onChange={(e) => setItemAmount(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-500 mb-1">Paid / Advance (₹)</label>
+              <input
+                type="number"
+                value={advancePaid}
+                onChange={(e) => setAdvancePaid(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full bg-[#1B3B7B] hover:bg-[#102654] text-white py-2.5 rounded-xl text-sm font-semibold"
+          >
+            {busy ? "Generating..." : "Save & Generate Bill"}
+          </button>
+        </form>
+
+        <div className="lg:col-span-8 space-y-5">
+          {/* Invoices List */}
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden print:hidden">
+            <div className="px-5 py-4 border-b border-slate-100 font-heading font-semibold text-sm text-slate-900">
+              Recent Bills &amp; Advances
+            </div>
+            <div className="divide-y divide-slate-100">
+              {invoices.map((inv) => {
+                const balance = Math.max(0, inv.totalAmount - inv.advancePaid);
+                return (
+                  <div
+                    key={inv.id}
+                    className="p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900">
+                        <span className="font-mono text-[#1B3B7B] mr-2">{inv.invoiceNo}</span>
+                        {inv.patientName}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {inv.category} · Total: ₹{inv.totalAmount} · Paid: ₹{inv.advancePaid} ({inv.paymentMode.toUpperCase()})
+                        {balance > 0 ? ` · Balance: ₹${balance}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full uppercase ${
+                          inv.status === "paid"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-amber-50 text-amber-700"
+                        }`}
+                      >
+                        {inv.status}
+                      </span>
+                      {balance > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleSettle(inv.id)}
+                          className="text-[11px] font-semibold px-2.5 py-1 rounded bg-[#1B3B7B] text-white"
+                        >
+                          Settle ₹{balance}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrintInvoice(inv);
+                          setTimeout(() => window.print(), 100);
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded border border-slate-200 hover:border-[#1B3B7B]"
+                      >
+                        <Printer className="w-3 h-3" /> Print
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Printable Receipt Preview */}
+          {printInvoice && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <div className="flex items-start justify-between border-b-2 border-[#1B3B7B] pb-3">
+                <div>
+                  <h3 className="font-display text-lg font-bold text-[#1B3B7B]">
+                    GANI HOSPITAL — RECEIPT
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    314-A, Main Bazaar Road, Kadayanallur · Ph: 9787381234
+                  </p>
+                </div>
+                <div className="text-right text-xs">
+                  <p className="font-mono font-bold text-slate-900">{printInvoice.invoiceNo}</p>
+                  <p className="text-slate-500 uppercase">{printInvoice.paymentMode}</p>
+                </div>
+              </div>
+
+              <div className="text-xs sm:text-sm flex justify-between">
+                <span>
+                  <strong>Patient:</strong> {printInvoice.patientName} ({printInvoice.phone})
+                </span>
+                <span>
+                  <strong>Category:</strong> {printInvoice.category}
+                </span>
+              </div>
+
+              <table className="w-full text-xs sm:text-sm border-t border-b border-slate-200">
+                <tbody>
+                  {printInvoice.items.map((it, idx) => (
+                    <tr key={idx} className="border-b border-slate-100 last:border-0">
+                      <td className="py-2">{it.label}</td>
+                      <td className="py-2 text-right font-semibold tabular-nums">
+                        ₹{it.amount.toLocaleString("en-IN")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              <div className="flex justify-between items-center text-sm font-bold text-slate-900">
+                <span className="inline-flex items-center gap-1.5 text-emerald-700 text-xs">
+                  <CheckCircle2 className="w-4 h-4" /> Paid: ₹{printInvoice.advancePaid.toLocaleString("en-IN")}
+                </span>
+                <span>Total: ₹{printInvoice.totalAmount.toLocaleString("en-IN")}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

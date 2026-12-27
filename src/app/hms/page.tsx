@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Users, Clock, BedDouble, IndianRupee, ArrowRight, ClipboardList, Stethoscope, Tv } from "lucide-react";
 import { getHmsSession } from "@/lib/hms-auth";
 import { getTodayOpdTokens } from "@/app/hms/actions";
+import { getHmsBeds, getHmsInvoices } from "@/app/hms/phase2-actions";
 import HmsShell from "@/components/hms/HmsShell";
 import { DepartmentBarsChart, RevenueTrendChart } from "@/components/hms/DashboardCharts";
 
@@ -19,12 +20,19 @@ export default async function HmsDashboardPage({
   }
 
   const { module } = await searchParams;
-  const tokens = await getTodayOpdTokens();
+  const [tokens, beds, invoices] = await Promise.all([
+    getTodayOpdTokens(),
+    getHmsBeds(),
+    getHmsInvoices(),
+  ]);
 
   const totalVisits = tokens.length;
   const waitingCount = tokens.filter((t) => t.status === "waiting").length;
   const activeCount = tokens.filter((t) => t.status === "in_consultation").length;
   const completedCount = tokens.filter((t) => t.status === "completed").length;
+  const occupiedBeds = beds.filter((b) => b.status === "occupied").length;
+  const occupancyPct = Math.round((occupiedBeds / Math.max(1, beds.length)) * 100);
+  const totalCollection = invoices.reduce((sum, inv) => sum + inv.advancePaid, 0);
 
   const deptCountsMap: Record<string, number> = {};
   for (const t of tokens) {
@@ -120,22 +128,24 @@ export default async function HmsDashboardPage({
               </span>
             </div>
             <p className="font-display text-3xl font-bold text-slate-900 tabular-nums">
-              30 Beds
+              {occupancyPct}%
             </p>
-            <p className="text-xs text-slate-500 mt-1">General, AC Private, NICU &amp; Labor</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {occupiedBeds} / {beds.length} beds occupied
+            </p>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-slate-500">Est. OPD Collection</span>
+              <span className="text-xs font-medium text-slate-500">Billed Collection</span>
               <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
                 <IndianRupee className="w-4 h-4" />
               </span>
             </div>
             <p className="font-display text-3xl font-bold text-slate-900 tabular-nums">
-              ₹{(totalVisits * 300).toLocaleString("en-IN")}
+              ₹{totalCollection.toLocaleString("en-IN")}
             </p>
-            <p className="text-xs text-slate-500 mt-1">Live OPD estimate (Phase 2 adds Billing)</p>
+            <p className="text-xs text-slate-500 mt-1">{invoices.length} invoices recorded</p>
           </div>
         </div>
 
