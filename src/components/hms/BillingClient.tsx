@@ -247,7 +247,7 @@ export default function BillingClient({
           </button>
         </form>
 
-        <div className="lg:col-span-8 space-y-5">
+        <div className="lg:col-span-8 space-y-5 print:col-span-12">
           {/* Invoices List */}
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden print:hidden">
             <div className="px-5 py-4 border-b border-slate-100 font-heading font-semibold text-sm text-slate-900">
