@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, AlertTriangle, CheckCircle2, UserCheck, RefreshCw } from "lucide-react";
+import { Plus, AlertTriangle, CheckCircle2, UserCheck, RefreshCw, Search } from "lucide-react";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 import type { HmsOpdToken } from "@/lib/hms-db";
 
@@ -22,19 +22,48 @@ interface WebsiteAppt {
 export default function FrontOfficeClient({
   initialTokens,
   websiteAppointments,
+  prefill,
 }: {
   initialTokens: HmsOpdToken[];
   websiteAppointments: WebsiteAppt[];
+  prefill?: {
+    patientId?: number;
+    name?: string;
+    phone?: string;
+    age?: string;
+    gender?: string;
+  };
 }) {
   const [tokens, setTokens] = useState<HmsOpdToken[]>(initialTokens);
-  const [patientName, setPatientName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [age, setAge] = useState("");
-  const [gender, setGender] = useState("female");
+  const [patientId, setPatientId] = useState<number | undefined>(prefill?.patientId);
+  const [lookupQuery, setLookupQuery] = useState("");
+  const [lookupMsg, setLookupMsg] = useState<string | null>(null);
+  const [patientName, setPatientName] = useState(prefill?.name || "");
+  const [phone, setPhone] = useState(prefill?.phone || "");
+  const [age, setAge] = useState(prefill?.age || "");
+  const [gender, setGender] = useState(prefill?.gender || "female");
   const [doctorSlug, setDoctorSlug] = useState<string>(INITIAL_DOCTORS[0].slug);
   const [isEmergency, setIsEmergency] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const handleLookupUhid = async () => {
+    if (!lookupQuery.trim()) return;
+    setLookupMsg(null);
+    const { lookupPatientForOpd } = await import("@/app/hms/actions");
+    const res = await lookupPatientForOpd(lookupQuery);
+    if (res.found && res.patient) {
+      setPatientId(res.patient.id);
+      setPatientName(res.patient.fullName);
+      setPhone(res.patient.phone);
+      setAge(res.patient.age ? String(res.patient.age) : "");
+      setGender(res.patient.gender || "female");
+      setLookupMsg(`Loaded ${res.patient.uhid} · ${res.patient.fullName}`);
+    } else {
+      setPatientId(undefined);
+      setLookupMsg("No registered UHID found — a new UHID will be created automatically.");
+    }
+  };
 
   const refreshTokens = async () => {
     const { getTodayOpdTokens } = await import("@/app/hms/actions");
@@ -50,6 +79,7 @@ export default function FrontOfficeClient({
     try {
       const { issueOpdToken } = await import("@/app/hms/actions");
       const res = await issueOpdToken({
+        patientId,
         patientName,
         phone,
         age: age ? parseInt(age, 10) : undefined,
@@ -59,6 +89,9 @@ export default function FrontOfficeClient({
       });
       if (res.success && res.token) {
         setToast(`Token ${res.token.tokenCode} issued for ${res.token.patientName} (${res.token.roomLabel})`);
+        setPatientId(undefined);
+        setLookupQuery("");
+        setLookupMsg(null);
         setPatientName("");
         setPhone("");
         setAge("");
@@ -134,6 +167,32 @@ export default function FrontOfficeClient({
           <h2 className="font-heading font-semibold text-sm text-slate-900 flex items-center gap-2">
             <Plus className="w-4 h-4 text-[#E04F5F]" /> Issue Walk-In / Emergency Token
           </h2>
+
+          {/* Quick UHID / Phone Lookup */}
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Returning Patient? Lookup UHID or Phone
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={lookupQuery}
+                onChange={(e) => setLookupQuery(e.target.value)}
+                placeholder="e.g. GH-2026-0001 or 9876543210"
+                className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#1B3B7B]"
+              />
+              <button
+                type="button"
+                onClick={handleLookupUhid}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1B3B7B] text-white text-xs font-semibold hover:bg-[#102654]"
+              >
+                <Search className="w-3.5 h-3.5" /> Find
+              </button>
+            </div>
+            {lookupMsg && (
+              <p className="text-[11px] font-medium text-[#1B3B7B]">{lookupMsg}</p>
+            )}
+          </div>
 
           <div className="space-y-3">
             <div>

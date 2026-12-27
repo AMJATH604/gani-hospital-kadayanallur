@@ -200,7 +200,57 @@ export async function getTodayOpdTokens(doctorSlug?: string): Promise<HmsOpdToke
   return res.rows.map((r) => mapTokenRow(r as Record<string, unknown>));
 }
 
+export async function lookupPatientForOpd(query: string): Promise<{
+  found: boolean;
+  patient?: {
+    id: number;
+    uhid: string;
+    fullName: string;
+    phone: string;
+    age: number | null;
+    gender: string | null;
+  };
+}> {
+  const clean = query.trim();
+  if (!clean) return { found: false };
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const digits = clean.replace(/\D/g, "").slice(-10);
+
+  const res = digits.length >= 6
+    ? await pool.query(
+        `SELECT id, uhid, full_name, phone, age, gender
+         FROM hms_patients
+         WHERE UPPER(uhid) = UPPER($1)
+            OR RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $2
+         ORDER BY id DESC LIMIT 1`,
+        [clean, digits]
+      )
+    : await pool.query(
+        `SELECT id, uhid, full_name, phone, age, gender
+         FROM hms_patients
+         WHERE UPPER(uhid) = UPPER($1)
+         ORDER BY id DESC LIMIT 1`,
+        [clean]
+      );
+
+  if (res.rows.length === 0) return { found: false };
+  const r = res.rows[0];
+  return {
+    found: true,
+    patient: {
+      id: Number(r.id),
+      uhid: String(r.uhid),
+      fullName: String(r.full_name),
+      phone: String(r.phone),
+      age: r.age !== null && r.age !== undefined ? Number(r.age) : null,
+      gender: r.gender ? String(r.gender) : null,
+    },
+  };
+}
+
 export async function issueOpdToken(input: {
+  patientId?: number;
   patientName: string;
   phone: string;
   age?: number;
@@ -214,6 +264,42 @@ export async function issueOpdToken(input: {
     await ensureHmsTables();
     const pool = getHmsPool();
     const today = getTodayIstDate();
+
+    // Auto-link existing UHID patient by phone, or register a new UHID if walk-in is new
+    let resolvedPatientId: number | null = input.patientId || null;
+    if (!resolvedPatientId) {
+      const digits = input.phone.replace(/\D/g, "").slice(-10);
+      if (digits.length >= 6) {
+        const existing = await pool.query(
+          `SELECT id FROM hms_patients
+           WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $1
+           ORDER BY id DESC LIMIT 1`,
+          [digits]
+        );
+        if (existing.rows.length > 0) {
+          resolvedPatientId = Number(existing.rows[0].id);
+        }
+      }
+      if (!resolvedPatientId) {
+        const year = new Date().getFullYear();
+        const patCount = await pool.query("SELECT count(*)::int as c FROM hms_patients");
+        const uhid = `GH-${year}-${String(patCount.rows[0].c + 1).padStart(4, "0")}`;
+        const created = await pool.query(
+          `INSERT INTO hms_patients (uhid, full_name, phone, age, gender)
+           VALUES ($1,$2,$3,$4,$5)
+           ON CONFLICT (uhid) DO UPDATE SET full_name = EXCLUDED.full_name
+           RETURNING id`,
+          [
+            uhid,
+            input.patientName.trim(),
+            input.phone.trim(),
+            input.age || null,
+            input.gender || null,
+          ]
+        );
+        resolvedPatientId = Number(created.rows[0].id);
+      }
+    }
 
     const doc =
       INITIAL_DOCTORS.find((d) => d.slug === input.doctorSlug) ||
@@ -230,11 +316,12 @@ export async function issueOpdToken(input: {
 
     const ins = await pool.query(
       `INSERT INTO hms_opd_tokens
-        (token_code, patient_name, phone, age, gender, doctor_slug, doctor_name, department_name, room_label, appointment_id, queue_date, status, is_emergency)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'waiting',$12)
+        (token_code, patient_id, patient_name, phone, age, gender, doctor_slug, doctor_name, department_name, room_label, appointment_id, queue_date, status, is_emergency)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'waiting',$13)
        RETURNING *`,
       [
         tokenCode,
+        resolvedPatientId,
         input.patientName.trim(),
         input.phone.trim(),
         input.age || null,

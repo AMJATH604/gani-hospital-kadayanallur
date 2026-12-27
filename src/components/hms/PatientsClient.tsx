@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Search, UserPlus, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import { Search, UserPlus, CheckCircle2, ArrowRight } from "lucide-react";
 import type { HmsPatient } from "@/lib/hms-db";
 
 export default function PatientsClient({
@@ -19,6 +20,7 @@ export default function PatientsClient({
   const [address, setAddress] = useState("");
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [lastRegisteredUrl, setLastRegisteredUrl] = useState<string | null>(null);
 
   const handleSearch = async (q: string) => {
     setSearch(q);
@@ -45,6 +47,13 @@ export default function PatientsClient({
         address,
       });
       if (res.success) {
+        const params = new URLSearchParams({
+          name: fullName.trim(),
+          phone: phone.trim(),
+          ...(age ? { age } : {}),
+          ...(gender ? { gender } : {}),
+        });
+        setLastRegisteredUrl(`/hms/front-office?${params.toString()}`);
         setToast(`Registered ${fullName} with UHID ${res.uhid}`);
         setFullName("");
         setPhone("");
@@ -70,9 +79,19 @@ export default function PatientsClient({
       </div>
 
       {toast && (
-        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          <span>{toast}</span>
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span>{toast}</span>
+          </div>
+          {lastRegisteredUrl && (
+            <Link
+              href={lastRegisteredUrl}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#E04F5F] hover:bg-[#c83e4e] text-white text-xs font-semibold transition-colors"
+            >
+              Issue OPD Token <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
         </div>
       )}
 
@@ -167,27 +186,45 @@ export default function PatientsClient({
                   <th className="py-3 px-4">Age / Gender</th>
                   <th className="py-3 px-4">Blood</th>
                   <th className="py-3 px-4">Address</th>
+                  <th className="py-3 px-4 text-right">OPD</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {patients.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 px-4 font-mono font-bold text-[#1B3B7B] text-xs">
-                      {p.uhid}
-                    </td>
-                    <td className="py-3 px-4">
-                      <p className="font-medium text-slate-900">{p.fullName}</p>
-                      <p className="text-[11px] text-slate-400">{p.phone}</p>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 capitalize">
-                      {p.age || "—"}y · {p.gender || "—"}
-                    </td>
-                    <td className="py-3 px-4 font-semibold text-[#E04F5F]">
-                      {p.bloodGroup || "—"}
-                    </td>
-                    <td className="py-3 px-4 text-slate-500">{p.address || "—"}</td>
-                  </tr>
-                ))}
+                {patients.map((p) => {
+                  const opdParams = new URLSearchParams({
+                    patientId: String(p.id),
+                    name: p.fullName,
+                    phone: p.phone,
+                    ...(p.age ? { age: String(p.age) } : {}),
+                    ...(p.gender ? { gender: p.gender } : {}),
+                  });
+                  return (
+                    <tr key={p.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-4 font-mono font-bold text-[#1B3B7B] text-xs">
+                        {p.uhid}
+                      </td>
+                      <td className="py-3 px-4">
+                        <p className="font-medium text-slate-900">{p.fullName}</p>
+                        <p className="text-[11px] text-slate-400">{p.phone}</p>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 capitalize">
+                        {p.age || "—"}y · {p.gender || "—"}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-[#E04F5F]">
+                        {p.bloodGroup || "—"}
+                      </td>
+                      <td className="py-3 px-4 text-slate-500">{p.address || "—"}</td>
+                      <td className="py-3 px-4 text-right">
+                        <Link
+                          href={`/hms/front-office?${opdParams.toString()}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B3B7B]/10 hover:bg-[#1B3B7B] text-[#1B3B7B] hover:text-white text-xs font-semibold transition-colors"
+                        >
+                          OPD Token <ArrowRight className="w-3 h-3" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
