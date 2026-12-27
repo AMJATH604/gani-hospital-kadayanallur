@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import {
   Banknote,
   Smartphone,
@@ -15,20 +16,44 @@ import { getHmsLabReports, getHmsPharmacyItems } from "@/app/hms/phase3-actions"
 import { INITIAL_DOCTORS } from "@/lib/constants";
 import HmsShell from "@/components/hms/HmsShell";
 import PrintButton from "@/components/hms/PrintButton";
+import ExportMisCsvButton from "@/components/hms/ExportMisCsvButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function HmsReportsPage() {
+function toIstDate(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Date(d.getTime() + 5.5 * 3600000).toISOString().split("T")[0];
+}
+
+export default async function HmsReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string }>;
+}) {
   const user = await getHmsSession();
   if (!user) redirect("/hms/login");
 
-  const [invoices, tokens, beds, labReports, pharmacyItems] = await Promise.all([
+  const [allInvoices, tokens, beds, labReports, pharmacyItems, sp] = await Promise.all([
     getHmsInvoices(),
     getTodayOpdTokens(),
     getHmsBeds(),
     getHmsLabReports(),
     getHmsPharmacyItems(),
+    searchParams,
   ]);
+
+  const fromDate = sp.from?.trim() || "";
+  const toDate = sp.to?.trim() || "";
+
+  const invoices = allInvoices.filter((inv) => {
+    const d = toIstDate(inv.createdAt);
+    if (!d) return !fromDate && !toDate;
+    if (fromDate && d < fromDate) return false;
+    if (toDate && d > toDate) return false;
+    return true;
+  });
 
   const cashTotal = invoices
     .filter((i) => i.paymentMode === "cash")
@@ -74,6 +99,28 @@ export default async function HmsReportsPage() {
     };
   });
 
+  const csvRows: Array<Array<string | number>> = [
+    ["Gani Hospital MIS Report", fromDate || "All", toDate || "All"],
+    [],
+    ["Collection Mode", "Amount (INR)"],
+    ["Cash", cashTotal],
+    ["UPI", upiTotal],
+    ["Card", cardTotal],
+    ["Total Collected", grandCollected],
+    ["Pending Dues", pendingBalance],
+    [],
+    ["Doctor", "Department", "Type", "OPD Visits", "Completed", "Gross OPD (INR)", "Settlement Payout (INR)"],
+    ...doctorStats.map((d) => [
+      d.name,
+      d.department,
+      d.isOwner ? "Chief / Owner" : "Visiting",
+      d.totalVisits,
+      d.completedCount,
+      d.grossFee,
+      d.settlementShare,
+    ]),
+  ];
+
   return (
     <HmsShell user={user}>
       <div className="space-y-6">
@@ -87,8 +134,57 @@ export default async function HmsReportsPage() {
               Daily Cash/UPI/Card collection reconciliation, hospital occupancy, and visiting specialist payouts.
             </p>
           </div>
-          <PrintButton />
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportMisCsvButton
+              filename={`gani-hms-mis-${fromDate || "all"}-to-${toDate || "today"}.csv`}
+              rows={csvRows}
+            />
+            <PrintButton />
+          </div>
         </div>
+
+        {/* Date Range Filter */}
+        <form
+          method="GET"
+          className="print:hidden bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-end gap-3"
+        >
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              From Date
+            </label>
+            <input
+              type="date"
+              name="from"
+              defaultValue={fromDate}
+              className="px-3 py-1.5 text-xs border border-slate-200 rounded-lg"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              To Date
+            </label>
+            <input
+              type="date"
+              name="to"
+              defaultValue={toDate}
+              className="px-3 py-1.5 text-xs border border-slate-200 rounded-lg"
+            />
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-1.5 rounded-lg bg-[#1B3B7B] hover:bg-[#102654] text-white text-xs font-semibold"
+          >
+            Apply Filter
+          </button>
+          {(fromDate || toDate) && (
+            <Link
+              href="/hms/reports"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Reset
+            </Link>
+          )}
+        </form>
 
         {/* Collection KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

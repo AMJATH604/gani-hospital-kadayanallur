@@ -581,6 +581,40 @@ export async function getUpcomingWebsiteAppointments(): Promise<
   }
 }
 
+export async function getPatientPastVisits(
+  phone: string,
+  excludeTokenId?: number
+): Promise<
+  Array<{
+    id: number;
+    queueDate: string;
+    doctorName: string;
+    diagnosis: string;
+    prescription: string;
+  }>
+> {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (digits.length < 6) return [];
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const res = await pool.query(
+    `SELECT id, queue_date, doctor_name, diagnosis, prescription
+     FROM hms_opd_tokens
+     WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $1
+       AND id != $2
+       AND (diagnosis != '' OR prescription != '')
+     ORDER BY id DESC LIMIT 5`,
+    [digits, excludeTokenId || 0]
+  );
+  return res.rows.map((r) => ({
+    id: Number(r.id),
+    queueDate: r.queue_date ? String(r.queue_date).slice(0, 10) : "",
+    doctorName: String(r.doctor_name || ""),
+    diagnosis: String(r.diagnosis || ""),
+    prescription: String(r.prescription || ""),
+  }));
+}
+
 export async function deleteOpdToken(
   tokenId: number
 ): Promise<{ success: boolean; error?: string }> {

@@ -8,18 +8,29 @@ import type { HmsInvoice } from "@/lib/hms-db";
 export default function BillingClient({
   initialInvoices,
   isAdmin = false,
+  prefill,
 }: {
   initialInvoices: HmsInvoice[];
   isAdmin?: boolean;
+  prefill?: {
+    name?: string;
+    phone?: string;
+    category?: string;
+    item?: string;
+    amount?: string;
+  };
 }) {
   const [invoices, setInvoices] = useState<HmsInvoice[]>(initialInvoices);
-  const [patientName, setPatientName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [category, setCategory] = useState("OPD");
+  const [patientName, setPatientName] = useState(prefill?.name || "");
+  const [phone, setPhone] = useState(prefill?.phone || "");
+  const [category, setCategory] = useState(prefill?.category || "OPD");
   const [lineItems, setLineItems] = useState<Array<{ label: string; amount: string }>>([
-    { label: "Doctor Consultation", amount: "300" },
+    {
+      label: prefill?.item || "Doctor Consultation",
+      amount: prefill?.amount || "300",
+    },
   ]);
-  const [advancePaid, setAdvancePaid] = useState("300");
+  const [advancePaid, setAdvancePaid] = useState(prefill?.amount || "300");
   const [paymentMode, setPaymentMode] = useState<"upi" | "cash" | "card">("upi");
   const [printInvoice, setPrintInvoice] = useState<HmsInvoice | null>(
     initialInvoices[0] || null

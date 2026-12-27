@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, AlertTriangle, CheckCircle2, UserCheck, RefreshCw, Search, Trash2, XCircle } from "lucide-react";
+import Link from "next/link";
+import { Plus, AlertTriangle, CheckCircle2, UserCheck, RefreshCw, Search, Trash2, XCircle, Receipt } from "lucide-react";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 import type { HmsOpdToken } from "@/lib/hms-db";
 
@@ -463,6 +464,19 @@ export default function FrontOfficeClient({
                         Skip
                       </button>
                     )}
+                    <Link
+                      href={`/hms/billing?${new URLSearchParams({
+                        name: t.patientName,
+                        phone: t.phone,
+                        category: "OPD",
+                        item: `OPD Consultation (${t.doctorName})`,
+                        amount: "300",
+                      }).toString()}`}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded bg-[#1B3B7B]/10 text-[#1B3B7B] hover:bg-[#1B3B7B] hover:text-white"
+                      title="Send to Billing"
+                    >
+                      <Receipt className="w-3 h-3" /> Bill
+                    </Link>
                     <button
                       type="button"
                       onClick={() => handleDeleteToken(t)}

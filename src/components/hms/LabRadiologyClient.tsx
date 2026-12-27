@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   FlaskConical,
@@ -11,6 +12,7 @@ import {
   Search,
   Send,
   Trash2,
+  Receipt,
 } from "lucide-react";
 import type { HmsLabReport } from "@/lib/hms-db";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
@@ -359,6 +361,19 @@ export default function LabRadiologyClient({ initialReports }: Props) {
                             </div>
                           )}
                         </div>
+                        <Link
+                          href={`/hms/billing?${new URLSearchParams({
+                            name: item.patientName,
+                            phone: item.phone,
+                            category: "Scan/Lab",
+                            item: item.testName,
+                            amount: item.category === "radiology" ? "800" : "350",
+                          }).toString()}`}
+                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#1B3B7B]/10 hover:bg-[#1B3B7B] text-[#1B3B7B] hover:text-white text-[11px] font-semibold"
+                          title="Send to Billing"
+                        >
+                          <Receipt className="w-3 h-3" /> Bill
+                        </Link>
                         <button
                           type="button"
                           disabled={busyId === item.id}

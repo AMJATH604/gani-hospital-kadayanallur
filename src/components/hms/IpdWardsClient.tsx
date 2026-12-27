@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BedDouble, CheckCircle2, Sparkles, FileText, Activity } from "lucide-react";
+import { BedDouble, CheckCircle2, Sparkles, FileText, Activity, Receipt } from "lucide-react";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsBed, HmsIpdLog } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
@@ -262,6 +262,18 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
                             className="w-full py-1 rounded bg-[#1B3B7B] hover:bg-[#102654] text-[11px] font-semibold text-white inline-flex items-center justify-center gap-1"
                           >
                             <FileText className="w-3 h-3" /> Summary
+                          </Link>
+                          <Link
+                            href={`/hms/billing?${new URLSearchParams({
+                              name: bed.patientName,
+                              phone: bed.patientPhone,
+                              category: "IPD",
+                              item: `IPD Bed Charges (${bed.wardName} · ${bed.bedNumber})`,
+                              amount: bed.wardName === "AC Private" ? "2000" : "1000",
+                            }).toString()}`}
+                            className="w-full py-1 rounded bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-semibold text-amber-800 inline-flex items-center justify-center gap-1"
+                          >
+                            <Receipt className="w-3 h-3" /> Bill
                           </Link>
                           <button
                             type="button"
