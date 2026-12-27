@@ -21,6 +21,7 @@ import {
   Menu,
   X,
   ExternalLink,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
@@ -79,6 +80,7 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
     items: [
       { label: "Billing & Receipts", href: "/hms/billing", icon: Receipt },
       { label: "Reports & MIS", href: "/hms/reports", icon: BarChart3 },
+      { label: "Staff & Access", href: "/hms/staff", icon: ShieldCheck },
       { label: "Patient Portal", href: "/portal", icon: UserCircle2, external: true },
     ],
   },

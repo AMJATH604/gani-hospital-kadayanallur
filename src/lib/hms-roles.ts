@@ -9,6 +9,7 @@ export type HmsRole =
   | "patient";
 
 export interface HmsSessionUser {
+  staffId?: number;
   role: HmsRole;
   name: string;
   subtitle: string;

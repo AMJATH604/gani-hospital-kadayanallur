@@ -4,59 +4,76 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ShieldCheck,
-  Stethoscope,
-  ClipboardList,
-  HeartPulse,
-  FlaskConical,
-  Pill,
-  Receipt,
   User,
   ArrowRight,
   Tv,
   Building2,
   BedDouble,
   Clock,
+  Stethoscope,
+  Lock,
+  Eye,
+  EyeOff,
+  KeyRound,
 } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
-import { HMS_ROLE_PRESETS, type HmsRole } from "@/lib/hms-roles";
 
-const roleIcons: Record<HmsRole, React.ReactNode> = {
-  admin: <ShieldCheck className="w-5 h-5" />,
-  doctor: <Stethoscope className="w-5 h-5" />,
-  front_office: <ClipboardList className="w-5 h-5" />,
-  nurse: <HeartPulse className="w-5 h-5" />,
-  lab: <FlaskConical className="w-5 h-5" />,
-  pharmacist: <Pill className="w-5 h-5" />,
-  billing: <Receipt className="w-5 h-5" />,
-  patient: <User className="w-5 h-5" />,
-};
+const INITIAL_ACCOUNTS = [
+  { label: "Administrator (Dr. Usman)", id: "usman", pass: "Gani@2026" },
+  { label: "Doctor (Dr. Baseera)", id: "baseera", pass: "Gani@2026" },
+  { label: "Front Office", id: "frontoffice", pass: "1234" },
+  { label: "Nurse Station", id: "nurse", pass: "1234" },
+  { label: "Lab Technician", id: "lab", pass: "1234" },
+  { label: "Pharmacist", id: "pharmacy", pass: "1234" },
+  { label: "Billing Executive", id: "billing", pass: "1234" },
+];
 
 export default function HmsLoginPage() {
   const router = useRouter();
-  const [loadingRole, setLoadingRole] = useState<HmsRole | null>(null);
+  const [loginId, setLoginId] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
   const [patientPhone, setPatientPhone] = useState("9876543210");
+  const [loadingPatient, setLoadingPatient] = useState(false);
 
-  const staffRoles = HMS_ROLE_PRESETS.filter((r) => r.role !== "patient");
-  const patientPreset = HMS_ROLE_PRESETS.find((r) => r.role === "patient")!;
+  const handleStaffLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      const { loginHmsWithCredentials } = await import(
+        "@/app/hms/staff-actions"
+      );
+      const res = await loginHmsWithCredentials(loginId, password);
+      if (!res.success || !res.redirectTo) {
+        setError(res.error || "Invalid credentials.");
+        return;
+      }
+      router.push(res.redirectTo);
+    } catch {
+      setError("Unable to sign in right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-  const handleSelectRole = async (role: HmsRole) => {
-    setLoadingRole(role);
+  const handlePatientPortal = async () => {
+    setLoadingPatient(true);
     try {
       const { loginHmsRole } = await import("@/app/hms/actions");
-      const res = await loginHmsRole(
-        role,
-        role === "patient" ? patientPhone : undefined
-      );
+      const res = await loginHmsRole("patient", patientPhone);
       router.push(res.redirectTo);
     } finally {
-      setLoadingRole(null);
+      setLoadingPatient(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Column — Role-Based Sign In */}
+      {/* Left Column — Staff Sign In */}
       <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-white">
         <div className="max-w-xl w-full mx-auto">
           {/* Header */}
@@ -81,68 +98,125 @@ export default function HmsLoginPage() {
             </Link>
           </div>
 
-          <h1 className="font-display text-3xl font-bold text-slate-900 mb-2">
-            Welcome back
-          </h1>
-          <p className="text-sm text-slate-500 mb-7">
-            Choose a role to enter the Gani Hospital Management System. Every role opens its dedicated workspace with live Supabase data.
-          </p>
-
-          {/* Staff Roles */}
-          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-3">
-            Hospital Staff
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7">
-            {staffRoles.map((item) => (
-              <button
-                key={item.role}
-                type="button"
-                disabled={loadingRole !== null}
-                onClick={() => handleSelectRole(item.role)}
-                className="group flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-[#1B3B7B] hover:bg-[#1B3B7B]/[0.03] text-left transition-all disabled:opacity-60"
-              >
-                <div className="w-9 h-9 rounded-lg bg-[#FFF0F2] text-[#E04F5F] group-hover:bg-[#1B3B7B] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                  {roleIcons[item.role]}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <p className="font-heading font-semibold text-sm text-slate-900 truncate">
-                      {item.role === "admin"
-                        ? "Administrator"
-                        : item.role === "front_office"
-                          ? "Front Office"
-                          : item.role === "lab"
-                            ? "Lab Technician"
-                            : item.role === "billing"
-                              ? "Billing Executive"
-                              : item.role.charAt(0).toUpperCase() + item.role.slice(1)}
-                    </p>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#1B3B7B] shrink-0" />
-                  </div>
-                  <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
-                    {item.description}
-                  </p>
-                </div>
-              </button>
-            ))}
+          {/* Title */}
+          <div className="mb-6">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E04F5F] mb-2">
+              <Lock className="w-3.5 h-3.5" />
+              Staff &amp; Doctor Portal
+            </span>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+              Sign in to Gani HMS
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Enter your Staff ID and Password / PIN assigned by Hospital Management.
+            </p>
           </div>
 
-          {/* Patient Portal */}
-          <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-3">
-            Patient Portal
-          </p>
-          <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <div className="flex items-center gap-3 flex-1">
-                <div className="w-9 h-9 rounded-lg bg-[#1B3B7B]/10 text-[#1B3B7B] flex items-center justify-center shrink-0">
-                  {roleIcons.patient}
+          {/* Staff Login Form */}
+          <form
+            onSubmit={handleStaffLogin}
+            className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 space-y-4"
+          >
+            {error && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-[#E04F5F]">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Staff ID / Username
+              </label>
+              <input
+                type="text"
+                required
+                autoComplete="username"
+                placeholder="e.g. usman, baseera, frontoffice"
+                value={loginId}
+                onChange={(e) => setLoginId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Password / PIN
+              </label>
+              <div className="relative">
+                <input
+                  type={showPass ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  placeholder="Enter your password or PIN"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPass ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full inline-flex items-center justify-center gap-2 bg-[#1B3B7B] hover:bg-[#102654] text-white py-2.5 px-4 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50"
+            >
+              {submitting ? "Signing in..." : "Sign In to Workspace"}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
+
+          {/* Quick Fill Helper for Initial Setup */}
+          <details className="mt-4 rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
+            <summary className="cursor-pointer font-semibold text-slate-700 flex items-center gap-1.5">
+              <KeyRound className="w-3.5 h-3.5 text-[#1B3B7B]" />
+              Initial Setup Accounts (Management can change in Staff &amp; Access)
+            </summary>
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {INITIAL_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  onClick={() => {
+                    setLoginId(acc.id);
+                    setPassword(acc.pass);
+                    setError("");
+                  }}
+                  className="text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-[#1B3B7B] hover:bg-blue-50/40 transition-colors"
+                >
+                  <p className="font-semibold text-[#102654]">{acc.label}</p>
+                  <p className="text-[11px] text-slate-500 font-mono">
+                    ID: {acc.id} · Pass: {acc.pass}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </details>
+
+          {/* Patient Portal Card */}
+          <div className="mt-5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-[#FFF0F2] text-[#E04F5F] flex items-center justify-center shrink-0">
+                  <User className="w-5 h-5" />
                 </div>
                 <div>
                   <p className="font-heading font-semibold text-sm text-slate-900">
                     Patient Portal
                   </p>
                   <p className="text-xs text-slate-500">
-                    {patientPreset.description}
+                    View appointments, prescriptions &amp; lab reports
                   </p>
                 </div>
               </div>
@@ -156,8 +230,8 @@ export default function HmsLoginPage() {
                 />
                 <button
                   type="button"
-                  disabled={loadingRole !== null}
-                  onClick={() => handleSelectRole("patient")}
+                  disabled={loadingPatient}
+                  onClick={handlePatientPortal}
                   className="inline-flex items-center gap-1.5 bg-[#E04F5F] hover:bg-[#c83e4e] text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors shrink-0"
                 >
                   Open Portal <ArrowRight className="w-3.5 h-3.5" />

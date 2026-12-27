@@ -151,6 +151,17 @@ export interface HmsPharmacyItem {
   unitPrice: number;
 }
 
+export interface HmsStaffMember {
+  id: number;
+  fullName: string;
+  loginId: string;
+  role: "admin" | "doctor" | "nurse" | "front_office" | "lab" | "pharmacist" | "billing";
+  subtitle: string;
+  doctorSlug: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
 let tablesReady = false;
 
 export async function ensureHmsTables(): Promise<void> {
@@ -288,6 +299,20 @@ export async function ensureHmsTables(): Promise<void> {
       expiry_date VARCHAR(32) NOT NULL DEFAULT '',
       unit_price INTEGER NOT NULL DEFAULT 10,
       updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_staff (
+      id SERIAL PRIMARY KEY,
+      full_name VARCHAR(255) NOT NULL,
+      login_id VARCHAR(64) UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      role VARCHAR(32) NOT NULL,
+      subtitle VARCHAR(255) DEFAULT '',
+      doctor_slug VARCHAR(120) DEFAULT '',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
 
