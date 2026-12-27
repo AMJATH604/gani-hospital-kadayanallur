@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Baby, CalendarClock, Plus, Trash2 } from "lucide-react";
+import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsMaternityCase, HmsOtCase } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 
@@ -171,6 +172,12 @@ export default function MaternityClient({
               <Baby className="w-4 h-4 text-[#E04F5F]" />
               {tab === "anc" ? "Add ANC Expectant Mother" : "Record Delivery & Birth"}
             </h2>
+            <PatientLookupBar
+              onSelect={(p) => {
+                setPatientName(p.fullName);
+                setPhone(p.phone);
+              }}
+            />
             <input
               type="text"
               required
@@ -325,6 +332,11 @@ export default function MaternityClient({
             <h2 className="font-heading font-semibold text-sm text-slate-900 flex items-center gap-2">
               <Plus className="w-4 h-4 text-[#E04F5F]" /> Schedule OT Procedure
             </h2>
+            <PatientLookupBar
+              onSelect={(p) => {
+                setOtPatient(p.fullName);
+              }}
+            />
             <input
               type="text"
               required

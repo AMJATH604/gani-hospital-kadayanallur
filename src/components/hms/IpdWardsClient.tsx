@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BedDouble, CheckCircle2, Sparkles, FileText } from "lucide-react";
+import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsBed } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 
@@ -102,6 +103,12 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
               Cancel
             </button>
           </div>
+          <PatientLookupBar
+            onSelect={(p) => {
+              setPatientName(p.fullName);
+              setPatientPhone(p.phone);
+            }}
+          />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
               type="text"

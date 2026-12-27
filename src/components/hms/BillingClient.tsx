@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Receipt, Printer, CheckCircle2, Trash2 } from "lucide-react";
+import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsInvoice } from "@/lib/hms-db";
 
 export default function BillingClient({
@@ -93,6 +94,12 @@ export default function BillingClient({
           <h2 className="font-heading font-semibold text-sm text-slate-900 flex items-center gap-2">
             <Receipt className="w-4 h-4 text-[#E04F5F]" /> Create Invoice / Receipt
           </h2>
+          <PatientLookupBar
+            onSelect={(p) => {
+              setPatientName(p.fullName);
+              setPhone(p.phone);
+            }}
+          />
           <input
             type="text"
             required

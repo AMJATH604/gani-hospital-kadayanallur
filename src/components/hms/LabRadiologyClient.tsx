@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { HmsLabReport } from "@/lib/hms-db";
+import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 
 interface Props {
@@ -148,6 +149,15 @@ export default function LabRadiologyClient({ initialReports }: Props) {
           <h2 className="text-sm font-bold text-[#102654] uppercase tracking-wider">
             New Lab / Scan Order
           </h2>
+        </div>
+
+        <div className="mb-3">
+          <PatientLookupBar
+            onSelect={(p) => {
+              setPatientName(p.fullName);
+              setPhone(p.phone);
+            }}
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">

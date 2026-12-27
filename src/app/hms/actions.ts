@@ -443,6 +443,36 @@ export async function saveDoctorConsultation(
       tokenId,
     ]
   );
+
+  // Auto-create pending Lab/Scan order in /hms/lab when doctor enters labOrders
+  const cleanLab = data.labOrders.trim();
+  if (cleanLab) {
+    const tokRes = await pool.query(
+      "SELECT patient_name, phone, doctor_name FROM hms_opd_tokens WHERE id = $1",
+      [tokenId]
+    );
+    const tok = tokRes.rows[0];
+    if (tok) {
+      const existingLab = await pool.query(
+        "SELECT id FROM hms_lab_reports WHERE phone = $1 AND test_name = $2 AND status = 'pending' LIMIT 1",
+        [String(tok.phone), cleanLab]
+      );
+      if (existingLab.rows.length === 0) {
+        const isScan = /scan|usg|ultrasound|x-?ray|echo|doppler|mri|ct/i.test(cleanLab);
+        await pool.query(
+          `INSERT INTO hms_lab_reports (patient_name, phone, test_name, category, ordered_by, status)
+           VALUES ($1,$2,$3,$4,$5,'pending')`,
+          [
+            String(tok.patient_name),
+            String(tok.phone),
+            cleanLab,
+            isScan ? "radiology" : "lab",
+            String(tok.doctor_name),
+          ]
+        );
+      }
+    }
+  }
   return { success: true };
 }
 
