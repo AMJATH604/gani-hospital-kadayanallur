@@ -86,19 +86,19 @@ export default function ExpenseTrackerClient({
 
       <form
         onSubmit={handleAdd}
-        className="print:hidden p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5"
+        className="print:hidden p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center"
       >
         <input
           type="date"
           required
           value={expenseDate}
           onChange={(e) => setExpenseDate(e.target.value)}
-          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
+          className="lg:col-span-2 w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
         />
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
+          className="lg:col-span-3 w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
         >
           {EXPENSE_CATEGORIES.map((c) => (
             <option key={c} value={c}>
@@ -111,34 +111,32 @@ export default function ExpenseTrackerClient({
           placeholder="Description / Bill No."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="lg:col-span-2 px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
+          className="lg:col-span-3 w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
         />
-        <div className="flex gap-2">
-          <input
-            type="number"
-            min={1}
-            required
-            placeholder="₹ Amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="w-28 px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
-          />
-          <select
-            value={paymentMode}
-            onChange={(e) => setPaymentMode(e.target.value as "cash" | "upi" | "bank")}
-            className="flex-1 px-2 py-2 text-xs border border-slate-200 rounded-xl bg-white"
-          >
-            <option value="cash">Cash</option>
-            <option value="upi">UPI</option>
-            <option value="bank">Bank</option>
-          </select>
-        </div>
+        <input
+          type="number"
+          min={1}
+          required
+          placeholder="₹ Amount"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className="lg:col-span-2 w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white"
+        />
+        <select
+          value={paymentMode}
+          onChange={(e) => setPaymentMode(e.target.value as "cash" | "upi" | "bank")}
+          className="lg:col-span-1 w-full px-2.5 py-2 text-xs border border-slate-200 rounded-xl bg-white"
+        >
+          <option value="cash">Cash</option>
+          <option value="upi">UPI</option>
+          <option value="bank">Bank</option>
+        </select>
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#E04F5F] hover:bg-[#c83e4e] text-white text-xs font-semibold disabled:opacity-50"
+          className="lg:col-span-1 w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-[#E04F5F] hover:bg-[#c83e4e] text-white text-xs font-semibold whitespace-nowrap disabled:opacity-50"
         >
-          <Plus className="w-3.5 h-3.5" /> Add Expense
+          <Plus className="w-3.5 h-3.5 shrink-0" /> Add
         </button>
       </form>
 
