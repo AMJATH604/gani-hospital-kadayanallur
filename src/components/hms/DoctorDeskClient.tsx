@@ -16,9 +16,14 @@ export default function DoctorDeskClient({
   const [doctorSlug, setDoctorSlug] = useState(defaultDoctorSlug);
 
   const doctorTokens = tokens.filter((t) => t.doctorSlug === doctorSlug);
+  const [selectedTokenId, setSelectedTokenId] = useState<number | null>(null);
   const activePatient =
+    (selectedTokenId
+      ? doctorTokens.find((t) => t.id === selectedTokenId)
+      : null) ||
     doctorTokens.find((t) => t.status === "in_consultation") ||
     doctorTokens.find((t) => t.status === "waiting") ||
+    doctorTokens.find((t) => t.status === "completed") ||
     null;
 
   const [complaints, setComplaints] = useState(activePatient?.complaints || "");
@@ -39,12 +44,20 @@ export default function DoctorDeskClient({
 
   const handleDoctorChange = (slug: string) => {
     setDoctorSlug(slug);
+    setSelectedTokenId(null);
     const list = tokens.filter((t) => t.doctorSlug === slug);
     const nextActive =
       list.find((t) => t.status === "in_consultation") ||
       list.find((t) => t.status === "waiting") ||
+      list.find((t) => t.status === "completed") ||
       null;
     syncForm(nextActive);
+    setNotice(null);
+  };
+
+  const handleSelectPatient = (tok: HmsOpdToken) => {
+    setSelectedTokenId(tok.id);
+    syncForm(tok);
     setNotice(null);
   };
 
@@ -58,6 +71,7 @@ export default function DoctorDeskClient({
       const res = await callNextPatientForDoctor(doctorSlug);
       const fresh = await getTodayOpdTokens();
       setTokens(fresh);
+      setSelectedTokenId(res.called?.id || null);
       syncForm(res.called || null);
       setNotice(
         res.called
@@ -98,6 +112,7 @@ export default function DoctorDeskClient({
   };
 
   const waitingList = doctorTokens.filter((t) => t.status === "waiting");
+  const completedList = doctorTokens.filter((t) => t.status === "completed");
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -117,11 +132,18 @@ export default function DoctorDeskClient({
             onChange={(e) => handleDoctorChange(e.target.value)}
             className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-800"
           >
-            {INITIAL_DOCTORS.map((d) => (
-              <option key={d.slug} value={d.slug}>
-                {d.name} ({d.department})
-              </option>
-            ))}
+            {INITIAL_DOCTORS.map((d) => {
+              const wCount = tokens.filter(
+                (t) =>
+                  t.doctorSlug === d.slug &&
+                  (t.status === "waiting" || t.status === "in_consultation")
+              ).length;
+              return (
+                <option key={d.slug} value={d.slug}>
+                  {d.name} ({d.department}){wCount > 0 ? ` — ${wCount} active` : ""}
+                </option>
+              );
+            })}
           </select>
           <button
             type="button"
@@ -154,7 +176,14 @@ export default function DoctorDeskClient({
               <p className="p-5 text-xs text-slate-400 text-center">No patients waiting.</p>
             ) : (
               waitingList.map((w) => (
-                <div key={w.id} className="px-4 py-3 flex items-center justify-between">
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => handleSelectPatient(w)}
+                  className={`w-full text-left px-4 py-3 flex items-center justify-between hover:bg-slate-50 transition-colors ${
+                    activePatient?.id === w.id ? "bg-blue-50/60" : ""
+                  }`}
+                >
                   <div>
                     <p className="text-sm font-semibold text-slate-900">
                       <span className="text-[#1B3B7B] font-bold mr-2">{w.tokenCode}</span>
@@ -169,10 +198,43 @@ export default function DoctorDeskClient({
                       EMG
                     </span>
                   )}
-                </div>
+                </button>
               ))
             )}
           </div>
+
+          {completedList.length > 0 && (
+            <>
+              <div className="px-4 py-2.5 border-y border-slate-100 bg-slate-50/70">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Completed Today ({completedList.length})
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {completedList.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => handleSelectPatient(c)}
+                    className={`w-full text-left px-4 py-2.5 flex items-center justify-between hover:bg-slate-50 transition-colors ${
+                      activePatient?.id === c.id ? "bg-emerald-50/60" : ""
+                    }`}
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-slate-800">
+                        <span className="text-emerald-700 font-bold mr-2">{c.tokenCode}</span>
+                        {c.patientName}
+                      </p>
+                      <p className="text-[11px] text-slate-400">{c.phone}</p>
+                    </div>
+                    <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">
+                      Done
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Active Consultation & Printable Letterhead */}
