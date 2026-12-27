@@ -9,6 +9,7 @@ import {
   Minus,
   Search,
   PackageCheck,
+  Trash2,
 } from "lucide-react";
 import type { HmsPharmacyItem } from "@/lib/hms-db";
 
@@ -53,6 +54,22 @@ export default function PharmacyClient({ initialItems }: Props) {
         "@/app/hms/phase3-actions"
       );
       await adjustPharmacyStock(id, delta);
+      const fresh = await getHmsPharmacyItems();
+      setItems(fresh);
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDeleteItem(item: HmsPharmacyItem) {
+    if (!window.confirm(`Delete medicine "${item.medicineName}" from inventory?`)) return;
+    setBusyId(item.id);
+    try {
+      const { deletePharmacyItem, getHmsPharmacyItems } = await import(
+        "@/app/hms/phase3-actions"
+      );
+      await deletePharmacyItem(item.id);
       const fresh = await getHmsPharmacyItems();
       setItems(fresh);
       router.refresh();
@@ -301,6 +318,15 @@ export default function PharmacyClient({ initialItems }: Props) {
                           >
                             <Plus className="w-3 h-3" />
                             Restock +10
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyId === item.id}
+                            onClick={() => handleDeleteItem(item)}
+                            className="inline-flex items-center p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#E04F5F] transition-colors disabled:opacity-40"
+                            title="Delete Medicine"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>

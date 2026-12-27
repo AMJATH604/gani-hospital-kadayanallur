@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, UserPlus, CheckCircle2, ArrowRight } from "lucide-react";
+import { Search, UserPlus, CheckCircle2, ArrowRight, Trash2 } from "lucide-react";
 import type { HmsPatient } from "@/lib/hms-db";
 
 export default function PatientsClient({
   initialPatients,
+  isAdmin = false,
 }: {
   initialPatients: HmsPatient[];
+  isAdmin?: boolean;
 }) {
   const [patients, setPatients] = useState<HmsPatient[]>(initialPatients);
   const [search, setSearch] = useState("");
@@ -27,6 +29,18 @@ export default function PatientsClient({
     const { getHmsPatients } = await import("@/app/hms/phase2-actions");
     const rows = await getHmsPatients(q);
     setPatients(rows);
+  };
+
+  const handleDeletePatient = async (p: HmsPatient) => {
+    if (!window.confirm(`Delete patient ${p.fullName} (${p.uhid})?`)) return;
+    const { deleteHmsPatient, getHmsPatients } = await import(
+      "@/app/hms/phase2-actions"
+    );
+    const res = await deleteHmsPatient(p.id);
+    if (res.success) {
+      setToast(`Deleted patient ${p.fullName} (${p.uhid})`);
+      setPatients(await getHmsPatients(search));
+    }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -214,13 +228,23 @@ export default function PatientsClient({
                         {p.bloodGroup || "—"}
                       </td>
                       <td className="py-3 px-4 text-slate-500">{p.address || "—"}</td>
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                         <Link
                           href={`/hms/front-office?${opdParams.toString()}`}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B3B7B]/10 hover:bg-[#1B3B7B] text-[#1B3B7B] hover:text-white text-xs font-semibold transition-colors"
                         >
                           OPD Token <ArrowRight className="w-3 h-3" />
                         </Link>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePatient(p)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#E04F5F] text-xs font-semibold transition-colors"
+                            title="Delete UHID Patient"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

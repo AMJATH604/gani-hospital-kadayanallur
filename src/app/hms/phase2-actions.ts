@@ -1,5 +1,6 @@
 "use server";
 
+import { getHmsSession } from "@/lib/hms-auth";
 import {
   ensureHmsTables,
   getHmsPool,
@@ -330,5 +331,57 @@ export async function settleHmsInvoice(id: number): Promise<{ success: boolean }
     "UPDATE hms_invoices SET advance_paid = total_amount, status = 'paid' WHERE id = $1",
     [id]
   );
+  return { success: true };
+}
+
+export async function deleteHmsPatient(
+  patientId: number
+): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || session.role !== "admin") {
+    return { success: false, error: "Only Administrator can delete UHID patients." };
+  }
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query("DELETE FROM hms_patients WHERE id = $1", [patientId]);
+  return { success: true };
+}
+
+export async function deleteMaternityCase(
+  caseId: number
+): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || !["admin", "doctor"].includes(session.role)) {
+    return { success: false, error: "Unauthorized to delete maternity records." };
+  }
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query("DELETE FROM hms_maternity_cases WHERE id = $1", [caseId]);
+  return { success: true };
+}
+
+export async function deleteOtCase(
+  otId: number
+): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || !["admin", "doctor"].includes(session.role)) {
+    return { success: false, error: "Unauthorized to delete OT schedules." };
+  }
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query("DELETE FROM hms_ot_schedule WHERE id = $1", [otId]);
+  return { success: true };
+}
+
+export async function deleteHmsInvoice(
+  invoiceId: number
+): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || session.role !== "admin") {
+    return { success: false, error: "Only Administrator can delete invoices." };
+  }
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query("DELETE FROM hms_invoices WHERE id = $1", [invoiceId]);
   return { success: true };
 }

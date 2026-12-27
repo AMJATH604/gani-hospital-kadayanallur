@@ -10,6 +10,7 @@ import {
   Clock,
   Search,
   Send,
+  Trash2,
 } from "lucide-react";
 import type { HmsLabReport } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
@@ -87,6 +88,22 @@ export default function LabRadiologyClient({ initialReports }: Props) {
         "@/app/hms/phase3-actions"
       );
       await publishLabResult(id, summary);
+      const fresh = await getHmsLabReports();
+      setReports(fresh);
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDeleteReport(item: HmsLabReport) {
+    if (!window.confirm(`Delete lab order "${item.testName}" for ${item.patientName}?`)) return;
+    setBusyId(item.id);
+    try {
+      const { deleteLabReport, getHmsLabReports } = await import(
+        "@/app/hms/phase3-actions"
+      );
+      await deleteLabReport(item.id);
       const fresh = await getHmsLabReports();
       setReports(fresh);
       router.refresh();
@@ -287,38 +304,51 @@ export default function LabRadiologyClient({ initialReports }: Props) {
                       )}
                     </td>
                     <td className="py-3.5 px-4">
-                      {item.status === "ready" ? (
-                        <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                          {item.resultSummary}
-                        </p>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="Enter clinical result summary..."
-                            value={resultDrafts[item.id] ?? ""}
-                            onChange={(e) =>
-                              setResultDrafts((prev) => ({
-                                ...prev,
-                                [item.id]: e.target.value,
-                              }))
-                            }
-                            className="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
-                          />
-                          <button
-                            type="button"
-                            disabled={
-                              busyId === item.id ||
-                              !(resultDrafts[item.id] ?? "").trim()
-                            }
-                            onClick={() => handlePublish(item.id)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#E04F5F] hover:bg-[#c93e4e] text-white text-xs font-semibold transition-colors disabled:opacity-40"
-                          >
-                            <Send className="w-3 h-3" />
-                            {busyId === item.id ? "Saving..." : "Publish"}
-                          </button>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1">
+                          {item.status === "ready" ? (
+                            <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                              {item.resultSummary}
+                            </p>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                placeholder="Enter clinical result summary..."
+                                value={resultDrafts[item.id] ?? ""}
+                                onChange={(e) =>
+                                  setResultDrafts((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                                className="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+                              />
+                              <button
+                                type="button"
+                                disabled={
+                                  busyId === item.id ||
+                                  !(resultDrafts[item.id] ?? "").trim()
+                                }
+                                onClick={() => handlePublish(item.id)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#E04F5F] hover:bg-[#c93e4e] text-white text-xs font-semibold transition-colors disabled:opacity-40"
+                              >
+                                <Send className="w-3 h-3" />
+                                {busyId === item.id ? "Saving..." : "Publish"}
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      )}
+                        <button
+                          type="button"
+                          disabled={busyId === item.id}
+                          onClick={() => handleDeleteReport(item)}
+                          className="inline-flex items-center p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#E04F5F] disabled:opacity-40"
+                          title="Delete Order"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

@@ -13,7 +13,10 @@ export default async function HmsPatientsPage() {
   const patients = await getHmsPatients();
   return (
     <HmsShell user={user}>
-      <PatientsClient initialPatients={patients} />
+      <PatientsClient
+        initialPatients={patients}
+        isAdmin={user.role === "admin"}
+      />
     </HmsShell>
   );
 }

@@ -13,6 +13,7 @@ import {
   type HmsVitals,
 } from "@/lib/hms-db";
 import {
+  getHmsSession,
   HMS_COOKIE_NAME,
   HMS_ROLE_PRESETS,
   signHmsSession,
@@ -497,4 +498,32 @@ export async function getUpcomingWebsiteAppointments(): Promise<
     console.error("getUpcomingWebsiteAppointments error:", err);
     return [];
   }
+}
+
+export async function deleteOpdToken(
+  tokenId: number
+): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || !["admin", "front_office"].includes(session.role)) {
+    return { success: false, error: "Unauthorized to delete OPD tokens." };
+  }
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query("DELETE FROM hms_opd_tokens WHERE id = $1", [tokenId]);
+  return { success: true };
+}
+
+export async function cancelWebsiteAppointment(
+  appointmentId: number
+): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || !["admin", "front_office"].includes(session.role)) {
+    return { success: false, error: "Unauthorized to cancel appointments." };
+  }
+  const pool = getHmsPool();
+  await pool.query(
+    "UPDATE appointments SET status = 'cancelled', updated_at = NOW() WHERE id = $1",
+    [appointmentId]
+  );
+  return { success: true };
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { getHmsSession } from "@/lib/hms-auth";
 import {
   ensureHmsTables,
   getHmsPool,
@@ -118,5 +119,31 @@ export async function addPharmacyItem(input: {
       input.unitPrice,
     ]
   );
+  return { success: true };
+}
+
+export async function deleteLabReport(
+  reportId: number
+): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || !["admin", "doctor", "lab"].includes(session.role)) {
+    return { success: false, error: "Unauthorized to delete lab orders." };
+  }
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query("DELETE FROM hms_lab_reports WHERE id = $1", [reportId]);
+  return { success: true };
+}
+
+export async function deletePharmacyItem(
+  itemId: number
+): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || !["admin", "pharmacist"].includes(session.role)) {
+    return { success: false, error: "Unauthorized to delete pharmacy items." };
+  }
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query("DELETE FROM hms_pharmacy_items WHERE id = $1", [itemId]);
   return { success: true };
 }

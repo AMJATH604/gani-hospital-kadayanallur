@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Baby, CalendarClock, Plus } from "lucide-react";
+import { Baby, CalendarClock, Plus, Trash2 } from "lucide-react";
 import type { HmsMaternityCase, HmsOtCase } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 
@@ -42,6 +42,20 @@ export default function MaternityClient({
     const d = await getMaternityAndOtData();
     setCases(d.cases);
     setOtCases(d.otCases);
+  };
+
+  const handleDeleteMaternity = async (c: HmsMaternityCase) => {
+    if (!window.confirm(`Delete maternity record for ${c.patientName}?`)) return;
+    const { deleteMaternityCase } = await import("@/app/hms/phase2-actions");
+    const res = await deleteMaternityCase(c.id);
+    if (res.success) await reload();
+  };
+
+  const handleDeleteOt = async (o: HmsOtCase) => {
+    if (!window.confirm(`Cancel OT schedule for ${o.patientName} (${o.procedureName})?`)) return;
+    const { deleteOtCase } = await import("@/app/hms/phase2-actions");
+    const res = await deleteOtCase(o.id);
+    if (res.success) await reload();
   };
 
   const calcEdd = (lmp: string) => {
@@ -288,6 +302,14 @@ export default function MaternityClient({
                         NICU
                       </span>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteMaternity(c)}
+                      className="inline-flex items-center px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-[#E04F5F]"
+                      title="Delete Record"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -395,6 +417,14 @@ export default function MaternityClient({
                         {o.status === "scheduled" ? "Start OT" : "Complete"}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteOt(o)}
+                      className="inline-flex items-center px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-[#E04F5F]"
+                      title="Cancel / Delete OT"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               ))}

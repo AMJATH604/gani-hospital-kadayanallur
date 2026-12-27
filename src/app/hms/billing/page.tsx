@@ -13,7 +13,10 @@ export default async function HmsBillingPage() {
   const invoices = await getHmsInvoices();
   return (
     <HmsShell user={user}>
-      <BillingClient initialInvoices={invoices} />
+      <BillingClient
+        initialInvoices={invoices}
+        isAdmin={user.role === "admin"}
+      />
     </HmsShell>
   );
 }

@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Receipt, Printer, CheckCircle2 } from "lucide-react";
+import { Receipt, Printer, CheckCircle2, Trash2 } from "lucide-react";
 import type { HmsInvoice } from "@/lib/hms-db";
 
 export default function BillingClient({
   initialInvoices,
+  isAdmin = false,
 }: {
   initialInvoices: HmsInvoice[];
+  isAdmin?: boolean;
 }) {
   const [invoices, setInvoices] = useState<HmsInvoice[]>(initialInvoices);
   const [patientName, setPatientName] = useState("");
@@ -27,6 +29,14 @@ export default function BillingClient({
     const fresh = await getHmsInvoices();
     setInvoices(fresh);
     if (fresh[0]) setPrintInvoice(fresh[0]);
+    else setPrintInvoice(null);
+  };
+
+  const handleDeleteInvoice = async (inv: HmsInvoice) => {
+    if (!window.confirm(`Delete invoice ${inv.invoiceNo} (${inv.patientName})?`)) return;
+    const { deleteHmsInvoice } = await import("@/app/hms/phase2-actions");
+    const res = await deleteHmsInvoice(inv.id);
+    if (res.success) await reload();
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -209,6 +219,16 @@ export default function BillingClient({
                       >
                         <Printer className="w-3 h-3" /> Print
                       </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteInvoice(inv)}
+                          className="inline-flex items-center text-[11px] font-semibold px-2 py-1 rounded bg-rose-50 text-[#E04F5F] hover:bg-rose-100"
+                          title="Delete Invoice (Admin Only)"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

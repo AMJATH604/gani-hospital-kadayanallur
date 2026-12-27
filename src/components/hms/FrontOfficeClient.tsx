@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, AlertTriangle, CheckCircle2, UserCheck, RefreshCw, Search } from "lucide-react";
+import { Plus, AlertTriangle, CheckCircle2, UserCheck, RefreshCw, Search, Trash2, XCircle } from "lucide-react";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 import type { HmsOpdToken } from "@/lib/hms-db";
 
@@ -69,6 +69,26 @@ export default function FrontOfficeClient({
     const { getTodayOpdTokens } = await import("@/app/hms/actions");
     const fresh = await getTodayOpdTokens();
     setTokens(fresh);
+  };
+
+  const handleDeleteToken = async (t: HmsOpdToken) => {
+    if (!window.confirm(`Delete OPD token ${t.tokenCode} (${t.patientName})?`)) return;
+    const { deleteOpdToken } = await import("@/app/hms/actions");
+    const res = await deleteOpdToken(t.id);
+    if (res.success) {
+      setToast(`Deleted token ${t.tokenCode}`);
+      await refreshTokens();
+    }
+  };
+
+  const handleCancelWebsiteAppt = async (a: WebsiteAppt) => {
+    if (!window.confirm(`Cancel appointment for ${a.patientName} (${a.timeSlot})?`)) return;
+    const { cancelWebsiteAppointment } = await import("@/app/hms/actions");
+    const res = await cancelWebsiteAppointment(a.id);
+    if (res.success) {
+      setToast(`Cancelled appointment for ${a.patientName}`);
+      window.location.reload();
+    }
   };
 
   const handleIssueWalkIn = async (e: React.FormEvent) => {
@@ -321,14 +341,25 @@ export default function FrontOfficeClient({
                         Checked In
                       </span>
                     ) : (
-                      <button
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => handleCheckInAppt(a)}
-                        className="inline-flex items-center gap-1 bg-[#E04F5F] hover:bg-[#c83e4e] text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0 transition-colors"
-                      >
-                        <UserCheck className="w-3.5 h-3.5" /> Check In
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleCheckInAppt(a)}
+                          className="inline-flex items-center gap-1 bg-[#E04F5F] hover:bg-[#c83e4e] text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" /> Check In
+                        </button>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleCancelWebsiteAppt(a)}
+                          className="inline-flex items-center gap-1 bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-[#E04F5F] text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors"
+                          title="Cancel Appointment"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 );
@@ -419,11 +450,19 @@ export default function FrontOfficeClient({
                       <button
                         type="button"
                         onClick={() => handleStatus(t.id, "skipped")}
-                        className="text-[11px] font-semibold px-2.5 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100"
+                        className="text-[11px] font-semibold px-2.5 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100"
                       >
                         Skip
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteToken(t)}
+                      className="inline-flex items-center text-[11px] font-semibold px-2 py-1 rounded bg-rose-50 text-[#E04F5F] hover:bg-rose-100"
+                      title="Delete Token"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
                   </td>
                 </tr>
               ))}
