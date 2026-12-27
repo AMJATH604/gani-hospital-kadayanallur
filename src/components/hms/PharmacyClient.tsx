@@ -11,7 +11,10 @@ import {
   PackageCheck,
   Trash2,
   ClipboardList,
+  Receipt,
+  CheckCircle2,
 } from "lucide-react";
+import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsOpdToken, HmsPharmacyItem } from "@/lib/hms-db";
 
 interface Props {
@@ -34,6 +37,63 @@ export default function PharmacyClient({ initialItems, rxTokens = [] }: Props) {
   const [reorderLevel, setReorderLevel] = useState("15");
   const [expiryDate, setExpiryDate] = useState("2027-06-30");
   const [unitPrice, setUnitPrice] = useState("25");
+
+  // Quick Pharmacy Sale (POS)
+  const [salePatient, setSalePatient] = useState("");
+  const [salePhone, setSalePhone] = useState("");
+  const [saleMode, setSaleMode] = useState<"upi" | "cash" | "card">("upi");
+  const [saleLines, setSaleLines] = useState<Array<{ itemId: number; qty: number }>>([]);
+  const [selling, setSelling] = useState(false);
+  const [saleNotice, setSaleNotice] = useState<string | null>(null);
+
+  async function handleCompleteSale(e: React.FormEvent) {
+    e.preventDefault();
+    const resolved = saleLines
+      .map((l) => {
+        const found = items.find((i) => i.id === l.itemId);
+        return found
+          ? {
+              itemId: found.id,
+              medicineName: found.medicineName,
+              qty: Math.max(1, l.qty),
+              unitPrice: found.unitPrice,
+            }
+          : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    if (resolved.length === 0) return;
+
+    setSelling(true);
+    setSaleNotice(null);
+    try {
+      const { recordPharmacySale, getHmsPharmacyItems } = await import(
+        "@/app/hms/phase3-actions"
+      );
+      const res = await recordPharmacySale({
+        patientName: salePatient || "Walk-In Pharmacy",
+        phone: salePhone || "—",
+        paymentMode: saleMode,
+        items: resolved,
+      });
+      if (res.success) {
+        setSaleNotice(
+          `Sale recorded (${res.invoiceNo}) · ₹${res.totalAmount?.toLocaleString("en-IN")} (${saleMode.toUpperCase()}) — Stock deducted & synced to Reports.`
+        );
+        setSaleLines([]);
+        setSalePatient("");
+        setSalePhone("");
+        setItems(await getHmsPharmacyItems());
+        router.refresh();
+      }
+    } finally {
+      setSelling(false);
+    }
+  }
+
+  const saleTotal = saleLines.reduce((sum, l) => {
+    const found = items.find((i) => i.id === l.itemId);
+    return sum + (found ? found.unitPrice * Math.max(1, l.qty) : 0);
+  }, 0);
 
   const lowStockItems = items.filter((i) => i.stockQty <= i.reorderLevel);
 
@@ -161,6 +221,140 @@ export default function PharmacyClient({ initialItems, rxTokens = [] }: Props) {
           </div>
         </div>
       )}
+
+      {/* Quick Pharmacy Sale (POS) */}
+      <form
+        onSubmit={handleCompleteSale}
+        className="bg-white border-2 border-[#1B3B7B]/20 rounded-2xl p-5 shadow-sm space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-[#102654] flex items-center gap-2">
+            <Receipt className="w-4 h-4 text-[#E04F5F]" />
+            Quick Pharmacy Sale (Auto-Deducts Stock &amp; Syncs Revenue)
+          </h2>
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setSaleLines((prev) => [
+                  ...prev,
+                  { itemId: items[0].id, qty: 1 },
+                ])
+              }
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1B3B7B] text-white text-xs font-semibold"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Medicine to Bill
+            </button>
+          )}
+        </div>
+
+        {saleNotice && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{saleNotice}</span>
+          </div>
+        )}
+
+        <PatientLookupBar
+          onSelect={(p) => {
+            setSalePatient(p.fullName);
+            setSalePhone(p.phone);
+          }}
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            type="text"
+            placeholder="Patient Name (or Walk-In)"
+            value={salePatient}
+            onChange={(e) => setSalePatient(e.target.value)}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl"
+          />
+          <input
+            type="tel"
+            placeholder="Mobile Number"
+            value={salePhone}
+            onChange={(e) => setSalePhone(e.target.value)}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl"
+          />
+          <select
+            value={saleMode}
+            onChange={(e) => setSaleMode(e.target.value as "upi" | "cash" | "card")}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+          >
+            <option value="upi">UPI / QR</option>
+            <option value="cash">Cash</option>
+            <option value="card">Card</option>
+          </select>
+        </div>
+
+        {saleLines.length > 0 && (
+          <div className="space-y-2">
+            {saleLines.map((line, idx) => {
+              const med = items.find((i) => i.id === line.itemId);
+              return (
+                <div key={idx} className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={line.itemId}
+                    onChange={(e) =>
+                      setSaleLines((prev) =>
+                        prev.map((r, i) =>
+                          i === idx ? { ...r, itemId: Number(e.target.value) } : r
+                        )
+                      )
+                    }
+                    className="flex-1 min-w-[200px] px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+                  >
+                    {items.map((it) => (
+                      <option key={it.id} value={it.id}>
+                        {it.medicineName} (₹{it.unitPrice} · Stock: {it.stockQty})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    value={line.qty}
+                    onChange={(e) =>
+                      setSaleLines((prev) =>
+                        prev.map((r, i) =>
+                          i === idx ? { ...r, qty: Math.max(1, Number(e.target.value) || 1) } : r
+                        )
+                      )
+                    }
+                    className="w-20 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
+                  />
+                  <span className="text-xs font-bold text-[#102654] w-20 text-right">
+                    ₹{((med?.unitPrice || 0) * line.qty).toLocaleString("en-IN")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSaleLines((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="p-1.5 rounded-lg bg-rose-50 text-[#E04F5F]"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <span className="text-sm font-bold text-[#102654]">
+                Sale Total: ₹{saleTotal.toLocaleString("en-IN")}
+              </span>
+              <button
+                type="submit"
+                disabled={selling}
+                className="px-4 py-2 rounded-xl bg-[#E04F5F] hover:bg-[#c83e4e] text-white text-xs font-semibold disabled:opacity-50"
+              >
+                {selling ? "Processing..." : "Complete Sale & Deduct Stock"}
+              </button>
+            </div>
+          </div>
+        )}
+      </form>
 
       {/* Low Stock Alert Banner */}
       {lowStockItems.length > 0 && (

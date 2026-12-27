@@ -147,3 +147,54 @@ export async function deletePharmacyItem(
   await pool.query("DELETE FROM hms_pharmacy_items WHERE id = $1", [itemId]);
   return { success: true };
 }
+
+export async function recordPharmacySale(input: {
+  patientName: string;
+  phone: string;
+  paymentMode: "cash" | "upi" | "card";
+  items: Array<{ itemId: number; medicineName: string; qty: number; unitPrice: number }>;
+}): Promise<{ success: boolean; invoiceNo?: string; totalAmount?: number; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || !["admin", "pharmacist"].includes(session.role)) {
+    return { success: false, error: "Unauthorized to record pharmacy sales." };
+  }
+  if (input.items.length === 0) {
+    return { success: false, error: "Select at least one medicine." };
+  }
+
+  await ensureHmsTables();
+  const pool = getHmsPool();
+
+  // Deduct stock for each sold medicine
+  for (const it of input.items) {
+    await pool.query(
+      "UPDATE hms_pharmacy_items SET stock_qty = GREATEST(0, stock_qty - $1), updated_at = NOW() WHERE id = $2",
+      [Math.max(1, it.qty), it.itemId]
+    );
+  }
+
+  const invoiceItems = input.items.map((it) => ({
+    label: `${it.medicineName} x ${it.qty}`,
+    amount: it.qty * it.unitPrice,
+  }));
+  const totalAmount = invoiceItems.reduce((s, i) => s + i.amount, 0);
+
+  const countRes = await pool.query("SELECT count(*)::int as c FROM hms_invoices");
+  const year = new Date().getFullYear();
+  const invoiceNo = `INV-${year}-${String(countRes.rows[0].c + 1).padStart(4, "0")}`;
+
+  await pool.query(
+    `INSERT INTO hms_invoices (invoice_no, patient_name, phone, category, items_json, total_amount, advance_paid, payment_mode, status)
+     VALUES ($1,$2,$3,'Pharmacy',$4::jsonb,$5,$5,$6,'paid')`,
+    [
+      invoiceNo,
+      input.patientName.trim() || "Walk-In Pharmacy",
+      input.phone.trim() || "—",
+      JSON.stringify(invoiceItems),
+      totalAmount,
+      input.paymentMode,
+    ]
+  );
+
+  return { success: true, invoiceNo, totalAmount };
+}

@@ -216,6 +216,17 @@ export interface HmsIpdLog {
   recordedAt: string;
 }
 
+export interface HmsExpense {
+  id: number;
+  expenseDate: string;
+  category: string;
+  description: string;
+  amount: number;
+  paymentMode: "cash" | "upi" | "bank";
+  recordedBy: string;
+  createdAt: string;
+}
+
 let tablesReady = false;
 
 export async function ensureHmsTables(): Promise<void> {
@@ -415,6 +426,19 @@ export async function ensureHmsTables(): Promise<void> {
       clinical_notes TEXT DEFAULT '',
       next_check_at VARCHAR(64) DEFAULT '',
       recorded_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_expenses (
+      id SERIAL PRIMARY KEY,
+      expense_date VARCHAR(32) NOT NULL,
+      category VARCHAR(64) NOT NULL,
+      description TEXT DEFAULT '',
+      amount INTEGER NOT NULL DEFAULT 0,
+      payment_mode VARCHAR(24) NOT NULL DEFAULT 'cash',
+      recorded_by VARCHAR(255) DEFAULT '',
+      created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
 
