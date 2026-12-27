@@ -1,0 +1,19 @@
+import { redirect } from "next/navigation";
+import { getHmsSession } from "@/lib/hms-auth";
+import { getHmsPharmacyItems } from "@/app/hms/phase3-actions";
+import HmsShell from "@/components/hms/HmsShell";
+import PharmacyClient from "@/components/hms/PharmacyClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function HmsPharmacyPage() {
+  const user = await getHmsSession();
+  if (!user) redirect("/hms/login");
+
+  const items = await getHmsPharmacyItems();
+  return (
+    <HmsShell user={user}>
+      <PharmacyClient initialItems={items} />
+    </HmsShell>
+  );
+}

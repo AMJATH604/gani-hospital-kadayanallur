@@ -13,6 +13,7 @@ import {
 import HospitalLogo from "@/components/shared/HospitalLogo";
 import { getHmsSession } from "@/lib/hms-auth";
 import { getTodayOpdTokens } from "@/app/hms/actions";
+import { getHmsLabReports } from "@/app/hms/phase3-actions";
 import { trackAppointmentsByPhone } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -23,9 +24,10 @@ export default async function PatientPortalPage() {
   const patientPhone = session?.phone || "9876543210";
   const uhid = session?.uhid || "GH-2026-0001";
 
-  const [trackedRes, todayTokens] = await Promise.all([
+  const [trackedRes, todayTokens, labReports] = await Promise.all([
     trackAppointmentsByPhone(patientPhone),
     getTodayOpdTokens(),
+    getHmsLabReports(patientPhone),
   ]);
 
   const patientTokens = todayTokens.filter(
@@ -200,7 +202,7 @@ export default async function PatientPortalPage() {
               </a>
             </div>
 
-            {latestVisit && (latestVisit.diagnosis || latestVisit.prescription || latestVisit.labOrders) ? (
+            {latestVisit && (latestVisit.diagnosis || latestVisit.prescription || latestVisit.labOrders) && (
               <div className="rounded-xl border border-slate-200 p-4 space-y-2 text-xs sm:text-sm">
                 <p className="font-semibold text-slate-900 flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -222,31 +224,40 @@ export default async function PatientPortalPage() {
                   </p>
                 )}
               </div>
-            ) : (
+            )}
+
+            {labReports.length > 0 ? (
               <div className="divide-y divide-slate-100 text-xs sm:text-sm">
-                {[
-                  {
-                    name: "Complete Blood Count (CBC) & Hemoglobin",
-                    date: "Sample Record · Phase 3 Lab Upload",
-                    status: "Ready",
-                  },
-                  {
-                    name: "Antenatal Ultrasound / Growth Scan",
-                    date: "Sample Record · Radiology",
-                    status: "Ready",
-                  },
-                ].map((rep) => (
-                  <div key={rep.name} className="py-3 flex items-center justify-between gap-3">
+                {labReports.map((rep) => (
+                  <div key={rep.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <p className="font-medium text-slate-900">{rep.name}</p>
-                      <p className="text-xs text-slate-400">{rep.date}</p>
+                      <p className="font-medium text-slate-900">
+                        {rep.testName}{" "}
+                        <span className="text-[11px] uppercase tracking-wider text-slate-400">
+                          · {rep.category}
+                        </span>
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Ordered by {rep.orderedBy}
+                        {rep.resultSummary ? ` — ${rep.resultSummary}` : ""}
+                      </p>
                     </div>
-                    <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">
-                      {rep.status}
+                    <span
+                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-full self-start sm:self-center ${
+                        rep.status === "ready"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {rep.status === "ready" ? "Ready" : "Pending"}
                     </span>
                   </div>
                 ))}
               </div>
+            ) : (
+              <p className="text-xs text-slate-500">
+                No lab or radiology reports recorded for {patientPhone} yet.
+              </p>
             )}
           </div>
         </div>

@@ -129,6 +129,28 @@ export interface HmsInvoice {
   createdAt: string;
 }
 
+export interface HmsLabReport {
+  id: number;
+  patientName: string;
+  phone: string;
+  testName: string;
+  category: "lab" | "radiology";
+  orderedBy: string;
+  resultSummary: string;
+  status: "pending" | "ready";
+  createdAt: string;
+}
+
+export interface HmsPharmacyItem {
+  id: number;
+  medicineName: string;
+  category: string;
+  stockQty: number;
+  reorderLevel: number;
+  expiryDate: string;
+  unitPrice: number;
+}
+
 let tablesReady = false;
 
 export async function ensureHmsTables(): Promise<void> {
@@ -239,6 +261,33 @@ export async function ensureHmsTables(): Promise<void> {
       payment_mode VARCHAR(24) NOT NULL DEFAULT 'upi',
       status VARCHAR(24) NOT NULL DEFAULT 'paid',
       created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_lab_reports (
+      id SERIAL PRIMARY KEY,
+      patient_name VARCHAR(255) NOT NULL,
+      phone VARCHAR(32) NOT NULL,
+      test_name VARCHAR(255) NOT NULL,
+      category VARCHAR(32) NOT NULL DEFAULT 'lab',
+      ordered_by VARCHAR(255) DEFAULT 'Dr. Baseera Banu',
+      result_summary TEXT DEFAULT '',
+      status VARCHAR(24) NOT NULL DEFAULT 'pending',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_pharmacy_items (
+      id SERIAL PRIMARY KEY,
+      medicine_name VARCHAR(255) NOT NULL,
+      category VARCHAR(64) NOT NULL DEFAULT 'Tablet',
+      stock_qty INTEGER NOT NULL DEFAULT 0,
+      reorder_level INTEGER NOT NULL DEFAULT 20,
+      expiry_date VARCHAR(32) NOT NULL DEFAULT '',
+      unit_price INTEGER NOT NULL DEFAULT 10,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
 

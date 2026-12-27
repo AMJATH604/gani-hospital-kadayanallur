@@ -66,15 +66,15 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
   {
     title: "Diagnostics & Pharmacy",
     items: [
-      { label: "Laboratory & Scans", href: "/hms?module=lab", icon: FlaskConical, badge: "P3" },
-      { label: "Pharmacy", href: "/hms?module=pharmacy", icon: Pill, badge: "P3" },
+      { label: "Laboratory & Scans", href: "/hms/lab", icon: FlaskConical },
+      { label: "Pharmacy", href: "/hms/pharmacy", icon: Pill },
     ],
   },
   {
     title: "Finance & Portals",
     items: [
       { label: "Billing & Receipts", href: "/hms/billing", icon: Receipt },
-      { label: "Reports & MIS", href: "/hms?module=reports", icon: BarChart3, badge: "P3" },
+      { label: "Reports & MIS", href: "/hms/reports", icon: BarChart3 },
       { label: "Patient Portal", href: "/portal", icon: UserCircle2, external: true },
     ],
   },

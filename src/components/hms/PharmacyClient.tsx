@@ -1,0 +1,317 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Pill,
+  AlertTriangle,
+  Plus,
+  Minus,
+  Search,
+  PackageCheck,
+} from "lucide-react";
+import type { HmsPharmacyItem } from "@/lib/hms-db";
+
+interface Props {
+  initialItems: HmsPharmacyItem[];
+}
+
+export default function PharmacyClient({ initialItems }: Props) {
+  const router = useRouter();
+  const [items, setItems] = useState<HmsPharmacyItem[]>(initialItems);
+  const [search, setSearch] = useState("");
+  const [onlyLowStock, setOnlyLowStock] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  // Add item form
+  const [medicineName, setMedicineName] = useState("");
+  const [category, setCategory] = useState("Tablets");
+  const [stockQty, setStockQty] = useState("50");
+  const [reorderLevel, setReorderLevel] = useState("15");
+  const [expiryDate, setExpiryDate] = useState("2027-06-30");
+  const [unitPrice, setUnitPrice] = useState("25");
+
+  const lowStockItems = items.filter((i) => i.stockQty <= i.reorderLevel);
+
+  const filtered = items.filter((i) => {
+    if (onlyLowStock && i.stockQty > i.reorderLevel) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      return (
+        i.medicineName.toLowerCase().includes(q) ||
+        i.category.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  async function handleAdjust(id: number, delta: number) {
+    setBusyId(id);
+    try {
+      const { adjustPharmacyStock, getHmsPharmacyItems } = await import(
+        "@/app/hms/phase3-actions"
+      );
+      await adjustPharmacyStock(id, delta);
+      const fresh = await getHmsPharmacyItems();
+      setItems(fresh);
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    if (!medicineName.trim()) return;
+    setCreating(true);
+    try {
+      const { addPharmacyItem, getHmsPharmacyItems } = await import(
+        "@/app/hms/phase3-actions"
+      );
+      await addPharmacyItem({
+        medicineName: medicineName.trim(),
+        category,
+        stockQty: Math.max(0, Number(stockQty) || 0),
+        reorderLevel: Math.max(0, Number(reorderLevel) || 0),
+        expiryDate,
+        unitPrice: Math.max(0, Number(unitPrice) || 0),
+      });
+      const fresh = await getHmsPharmacyItems();
+      setItems(fresh);
+      setMedicineName("");
+      router.refresh();
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[#102654]">
+            Pharmacy Inventory & Dispensing
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Track 24/7 pharmacy stock, dispense prescriptions, and monitor low-stock reorder alerts.
+          </p>
+        </div>
+        <div className="flex items-center gap-2.5 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 text-[#1B3B7B] border border-blue-200">
+            <PackageCheck className="w-3.5 h-3.5" />
+            {items.length} SKUs
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 text-[#E04F5F] border border-rose-200">
+            <AlertTriangle className="w-3.5 h-3.5" />
+            {lowStockItems.length} Low Stock
+          </span>
+        </div>
+      </div>
+
+      {/* Low Stock Alert Banner */}
+      {lowStockItems.length > 0 && (
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#E04F5F] shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-bold text-[#102654]">
+                Low-Stock Reorder Alert ({lowStockItems.length} items)
+              </p>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {lowStockItems.map((i) => `${i.medicineName} (${i.stockQty})`).join(" • ")}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOnlyLowStock((prev) => !prev)}
+            className="px-3.5 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-semibold text-[#E04F5F] hover:bg-rose-100/60 shrink-0"
+          >
+            {onlyLowStock ? "Show All Items" : "Filter Low Stock"}
+          </button>
+        </div>
+      )}
+
+      {/* Add Medicine Form */}
+      <form
+        onSubmit={handleAdd}
+        className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm"
+      >
+        <div className="flex items-center gap-2 mb-4">
+          <div className="w-8 h-8 rounded-lg bg-[#1B3B7B]/10 text-[#1B3B7B] flex items-center justify-center">
+            <Pill className="w-4 h-4" />
+          </div>
+          <h2 className="text-sm font-bold text-[#102654] uppercase tracking-wider">
+            Add Medicine / Consumable
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <input
+            type="text"
+            required
+            placeholder="Medicine Name & Strength"
+            value={medicineName}
+            onChange={(e) => setMedicineName(e.target.value)}
+            className="lg:col-span-2 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+          />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+          >
+            <option value="Tablets">Tablets</option>
+            <option value="Injections">Injections</option>
+            <option value="Syrups & Drops">Syrups & Drops</option>
+            <option value="OBG / Maternity">OBG / Maternity</option>
+            <option value="IV Fluids">IV Fluids</option>
+            <option value="Consumables">Consumables</option>
+          </select>
+          <input
+            type="number"
+            min={0}
+            required
+            placeholder="Stock Qty"
+            value={stockQty}
+            onChange={(e) => setStockQty(e.target.value)}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+          />
+          <input
+            type="number"
+            min={0}
+            required
+            placeholder="Unit ₹"
+            value={unitPrice}
+            onChange={(e) => setUnitPrice(e.target.value)}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+          />
+          <input
+            type="date"
+            required
+            value={expiryDate}
+            onChange={(e) => setExpiryDate(e.target.value)}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+          />
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <span>Reorder Alert Threshold:</span>
+            <input
+              type="number"
+              min={0}
+              value={reorderLevel}
+              onChange={(e) => setReorderLevel(e.target.value)}
+              className="w-20 px-2.5 py-1 text-xs border border-slate-200 rounded-lg"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={creating}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1B3B7B] hover:bg-[#102654] text-white text-sm font-semibold transition-colors disabled:opacity-50"
+          >
+            <Plus className="w-4 h-4" />
+            {creating ? "Adding..." : "Add to Inventory"}
+          </button>
+        </div>
+      </form>
+
+      {/* Search */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Search medicine or category..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
+          />
+        </div>
+      </div>
+
+      {/* Inventory Table */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th className="py-3.5 px-4">Medicine</th>
+                <th className="py-3.5 px-4">Category</th>
+                <th className="py-3.5 px-4">Stock</th>
+                <th className="py-3.5 px-4">Unit Price</th>
+                <th className="py-3.5 px-4">Expiry</th>
+                <th className="py-3.5 px-4 text-right">Dispense / Restock</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-slate-400">
+                    No pharmacy items found.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((item) => {
+                  const isLow = item.stockQty <= item.reorderLevel;
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50/60">
+                      <td className="py-3.5 px-4 font-semibold text-[#102654]">
+                        {item.medicineName}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600">
+                        {item.category}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+                            isLow
+                              ? "bg-rose-50 text-[#E04F5F] border border-rose-200"
+                              : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          }`}
+                        >
+                          {item.stockQty} units
+                          {isLow && " (Low)"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-700">
+                        ₹{item.unitPrice}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600 text-xs">
+                        {item.expiryDate}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={busyId === item.id || item.stockQty <= 0}
+                            onClick={() => handleAdjust(item.id, -1)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-[#E04F5F] text-xs font-semibold transition-colors disabled:opacity-40"
+                          >
+                            <Minus className="w-3 h-3" />
+                            Dispense 1
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyId === item.id}
+                            onClick={() => handleAdjust(item.id, 10)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1B3B7B]/10 hover:bg-[#1B3B7B]/20 text-[#1B3B7B] text-xs font-semibold transition-colors disabled:opacity-40"
+                          >
+                            <Plus className="w-3 h-3" />
+                            Restock +10
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
