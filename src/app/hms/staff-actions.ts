@@ -106,7 +106,8 @@ async function ensureDefaultStaffSeeded(): Promise<void> {
 
 export async function loginHmsWithCredentials(
   loginId: string,
-  password: string
+  password: string,
+  expectedRole?: HmsStaffMember["role"]
 ): Promise<{ success: boolean; redirectTo?: string; error?: string }> {
   const cleanId = loginId.trim().toLowerCase();
   if (!cleanId || !password) {
@@ -141,6 +142,12 @@ export async function loginHmsWithCredentials(
   }
 
   const role = String(row.role) as HmsRole;
+  if (expectedRole && role !== expectedRole) {
+    return {
+      success: false,
+      error: `This Staff ID is assigned to "${role.replace("_", " ")}", not "${expectedRole.replace("_", " ")}".`,
+    };
+  }
   const user: HmsSessionUser = {
     staffId: Number(row.id),
     role,
