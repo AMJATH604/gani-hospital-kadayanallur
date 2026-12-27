@@ -7,37 +7,8 @@ import {
   type HmsPharmacyItem,
 } from "@/lib/hms-db";
 
-async function seedPhase3Defaults() {
-  const pool = getHmsPool();
-
-  const labCount = await pool.query("SELECT count(*)::int as c FROM hms_lab_reports");
-  if (labCount.rows[0].c === 0) {
-    await pool.query(`
-      INSERT INTO hms_lab_reports (patient_name, phone, test_name, category, ordered_by, result_summary, status)
-      VALUES
-      ('Kamala Devi', '9876543210', 'Complete Blood Count (CBC) & Hb', 'lab', 'Dr. Baseera Banu', 'Hb: 11.8 g/dL · WBC: 7,400/cumm · Normal', 'ready'),
-      ('Kamala Devi', '9876543210', 'Antenatal Growth & Doppler Scan', 'radiology', 'Dr. Jayanthi Sai Krishna', 'Single live fetus · Growth matches 28 wks · Normal AFI', 'ready'),
-      ('Mohamed Ali', '9789012345', 'Fasting & PP Blood Sugar (HbA1c)', 'lab', 'Dr. A. Usman', '', 'pending')
-    `);
-  }
-
-  const pharmCount = await pool.query("SELECT count(*)::int as c FROM hms_pharmacy_items");
-  if (pharmCount.rows[0].c === 0) {
-    await pool.query(`
-      INSERT INTO hms_pharmacy_items (medicine_name, category, stock_qty, reorder_level, expiry_date, unit_price)
-      VALUES
-      ('Tab. Folic Acid 5mg', 'Maternity', 180, 40, '2027-09-30', 3),
-      ('Tab. Iron + Calcium', 'Maternity', 140, 40, '2027-08-31', 8),
-      ('Tab. Paracetamol 500mg', 'General', 250, 50, '2027-11-30', 2),
-      ('Cap. Amoxicillin 500mg', 'Antibiotic', 15, 30, '2027-03-31', 12),
-      ('Inj. Vitamin K (Newborn)', 'NICU / Pediatric', 24, 15, '2027-06-30', 45)
-    `);
-  }
-}
-
 export async function getHmsLabReports(phoneFilter?: string): Promise<HmsLabReport[]> {
   await ensureHmsTables();
-  await seedPhase3Defaults();
   const pool = getHmsPool();
   const cleanPhone = phoneFilter?.replace(/\D/g, "").slice(-10);
 
@@ -99,7 +70,6 @@ export async function publishLabResult(
 
 export async function getHmsPharmacyItems(): Promise<HmsPharmacyItem[]> {
   await ensureHmsTables();
-  await seedPhase3Defaults();
   const pool = getHmsPool();
   const res = await pool.query("SELECT * FROM hms_pharmacy_items ORDER BY id ASC");
   return res.rows.map((r) => ({

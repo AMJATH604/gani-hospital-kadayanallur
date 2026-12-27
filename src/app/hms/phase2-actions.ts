@@ -27,73 +27,14 @@ async function seedPhase2Defaults() {
     for (const w of wards) {
       for (let i = 1; i <= w.count; i++) {
         const bedNum = `${w.prefix}-${String(i).padStart(2, "0")}`;
-        const isSampleOccupied = bedNum === "AC-01" || bedNum === "GW-02" || bedNum === "NICU-01";
         await pool.query(
           `INSERT INTO hms_beds (ward_name, bed_number, status, patient_name, patient_phone, doctor_name, admitted_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7)
+           VALUES ($1,$2,'available','','','',NULL)
            ON CONFLICT (bed_number) DO NOTHING`,
-          [
-            w.name,
-            bedNum,
-            isSampleOccupied ? "occupied" : "available",
-            bedNum === "AC-01"
-              ? "Meena Kumari"
-              : bedNum === "GW-02"
-                ? "Ayesha Begum"
-                : bedNum === "NICU-01"
-                  ? "Baby of Ayesha"
-                  : "",
-            bedNum === "AC-01" ? "9876501122" : bedNum === "GW-02" ? "9842199887" : "",
-            isSampleOccupied ? "Dr. Baseera Banu" : "",
-            isSampleOccupied ? new Date().toISOString() : null,
-          ]
+          [w.name, bedNum]
         );
       }
     }
-  }
-
-  // 2. Seed sample maternity ANC/Delivery & OT if empty
-  const matCount = await pool.query("SELECT count(*)::int as c FROM hms_maternity_cases");
-  if (matCount.rows[0].c === 0) {
-    await pool.query(
-      `INSERT INTO hms_maternity_cases (patient_name, phone, case_type, lmp_date, edd_date, risk_tag, doctor_name, notes)
-       VALUES ('Kamala Devi', '9876543210', 'anc', '2026-06-12', '2027-03-19', 'Normal', 'Dr. Baseera Banu', '28-week growth scan normal')`
-    );
-    await pool.query(
-      `INSERT INTO hms_maternity_cases (patient_name, phone, case_type, risk_tag, delivery_type, baby_gender, birth_weight, apgar, nicu_admitted, doctor_name, notes)
-       VALUES ('Meena Kumari', '9876501122', 'delivery', 'Normal', 'Normal Delivery', 'Female', '3.1 kg', '9/10', false, 'Dr. Baseera Banu', 'Healthy mother and baby')`
-    );
-  }
-
-  const otCount = await pool.query("SELECT count(*)::int as c FROM hms_ot_schedule");
-  if (otCount.rows[0].c === 0) {
-    await pool.query(
-      `INSERT INTO hms_ot_schedule (patient_name, procedure_name, department_name, surgeon_name, scheduled_date, scheduled_time, status)
-       VALUES ('Kavitha S.', 'Elective LSCS (C-Section)', 'Obstetrics & Gynecology', 'Dr. Baseera Banu', $1, '11:30 AM', 'scheduled')`,
-      [getTodayIstDate()]
-    );
-  }
-
-  // 3. Seed sample invoices if empty
-  const invCount = await pool.query("SELECT count(*)::int as c FROM hms_invoices");
-  if (invCount.rows[0].c === 0) {
-    await pool.query(
-      `INSERT INTO hms_invoices (invoice_no, patient_name, phone, category, items_json, total_amount, advance_paid, payment_mode, status)
-       VALUES
-       ('INV-2026-0001', 'Kamala Devi', '9876543210', 'OPD', $1::jsonb, 500, 500, 'upi', 'paid'),
-       ('INV-2026-0002', 'Meena Kumari', '9876501122', 'Maternity', $2::jsonb, 12000, 5000, 'cash', 'partial')
-       ON CONFLICT (invoice_no) DO NOTHING`,
-      [
-        JSON.stringify([
-          { label: "OB-GYN Consultation", amount: 300 },
-          { label: "CBC & Blood Sugar", amount: 200 },
-        ]),
-        JSON.stringify([
-          { label: "AC Private Room Advance (2 Days)", amount: 4000 },
-          { label: "Delivery & Nursing Package", amount: 8000 },
-        ]),
-      ]
-    );
   }
 }
 

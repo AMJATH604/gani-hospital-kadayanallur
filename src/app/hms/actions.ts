@@ -185,7 +185,6 @@ async function ensureDemoSeededForToday(today: string) {
 export async function getTodayOpdTokens(doctorSlug?: string): Promise<HmsOpdToken[]> {
   await ensureHmsTables();
   const today = getTodayIstDate();
-  await ensureDemoSeededForToday(today);
   const pool = getHmsPool();
 
   const res = doctorSlug
