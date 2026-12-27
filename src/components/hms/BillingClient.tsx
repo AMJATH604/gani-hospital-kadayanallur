@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Receipt, Printer, CheckCircle2, Trash2 } from "lucide-react";
+import { Receipt, Printer, CheckCircle2, Trash2, Plus } from "lucide-react";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsInvoice } from "@/lib/hms-db";
 
@@ -16,8 +16,9 @@ export default function BillingClient({
   const [patientName, setPatientName] = useState("");
   const [phone, setPhone] = useState("");
   const [category, setCategory] = useState("OPD");
-  const [itemLabel, setItemLabel] = useState("Doctor Consultation");
-  const [itemAmount, setItemAmount] = useState("300");
+  const [lineItems, setLineItems] = useState<Array<{ label: string; amount: string }>>([
+    { label: "Doctor Consultation", amount: "300" },
+  ]);
   const [advancePaid, setAdvancePaid] = useState("300");
   const [paymentMode, setPaymentMode] = useState<"upi" | "cash" | "card">("upi");
   const [printInvoice, setPrintInvoice] = useState<HmsInvoice | null>(
@@ -40,9 +41,20 @@ export default function BillingClient({
     if (res.success) await reload();
   };
 
+  const computedTotal = lineItems.reduce(
+    (sum, it) => sum + (parseInt(it.amount || "0", 10) || 0),
+    0
+  );
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patientName.trim() || !phone.trim()) return;
+    const validItems = lineItems
+      .filter((it) => it.label.trim() !== "")
+      .map((it) => ({
+        label: it.label.trim(),
+        amount: parseInt(it.amount || "0", 10) || 0,
+      }));
+    if (!patientName.trim() || !phone.trim() || validItems.length === 0) return;
     setBusy(true);
     try {
       const { createHmsInvoice } = await import("@/app/hms/phase2-actions");
@@ -50,12 +62,14 @@ export default function BillingClient({
         patientName,
         phone,
         category,
-        items: [{ label: itemLabel, amount: parseInt(itemAmount || "0", 10) }],
-        advancePaid: parseInt(advancePaid || "0", 10),
+        items: validItems,
+        advancePaid: parseInt(advancePaid || "0", 10) || 0,
         paymentMode,
       });
       setPatientName("");
       setPhone("");
+      setLineItems([{ label: "Doctor Consultation", amount: "300" }]);
+      setAdvancePaid("300");
       await reload();
     } finally {
       setBusy(false);
@@ -137,21 +151,69 @@ export default function BillingClient({
               <option value="card">Card</option>
             </select>
           </div>
-          <input
-            type="text"
-            value={itemLabel}
-            onChange={(e) => setItemLabel(e.target.value)}
-            placeholder="Service / Charge Label"
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-          />
+          {/* Multi-Item Line Builder */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Bill Line Items
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setLineItems((prev) => [...prev, { label: "", amount: "0" }])
+                }
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1B3B7B] hover:underline"
+              >
+                <Plus className="w-3 h-3" /> Add Item
+              </button>
+            </div>
+            {lineItems.map((it, idx) => (
+              <div key={idx} className="flex gap-1.5 items-center">
+                <input
+                  type="text"
+                  value={it.label}
+                  onChange={(e) =>
+                    setLineItems((prev) =>
+                      prev.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r))
+                    )
+                  }
+                  placeholder="Service / Room / Lab / Rx"
+                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                />
+                <input
+                  type="number"
+                  value={it.amount}
+                  onChange={(e) =>
+                    setLineItems((prev) =>
+                      prev.map((r, i) => (i === idx ? { ...r, amount: e.target.value } : r))
+                    )
+                  }
+                  placeholder="₹"
+                  className="w-20 px-2 py-1.5 rounded-lg border border-slate-200 text-xs"
+                />
+                {lineItems.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLineItems((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="p-1.5 rounded-lg bg-rose-50 text-[#E04F5F]"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[11px] text-slate-500 mb-1">Total (₹)</label>
               <input
                 type="number"
-                value={itemAmount}
-                onChange={(e) => setItemAmount(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                readOnly
+                value={computedTotal}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-[#102654]"
               />
             </div>
             <div>

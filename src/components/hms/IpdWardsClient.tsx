@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BedDouble, CheckCircle2, Sparkles, FileText } from "lucide-react";
+import { BedDouble, CheckCircle2, Sparkles, FileText, Activity } from "lucide-react";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
-import type { HmsBed } from "@/lib/hms-db";
+import type { HmsBed, HmsIpdLog } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 
 const wardOrder: HmsBed["wardName"][] = [
@@ -21,6 +21,58 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
   const [patientPhone, setPatientPhone] = useState("");
   const [doctorName, setDoctorName] = useState<string>(INITIAL_DOCTORS[0].name);
   const [busy, setBusy] = useState(false);
+
+  // IPD Ward Rounds & Sugar/BP Chart state
+  const [chartBed, setChartBed] = useState<HmsBed | null>(null);
+  const [chartLogs, setChartLogs] = useState<HmsIpdLog[]>([]);
+  const [logBp, setLogBp] = useState("");
+  const [logSugar, setLogSugar] = useState("");
+  const [logTemp, setLogTemp] = useState("");
+  const [logSpo2, setLogSpo2] = useState("");
+  const [logPulse, setLogPulse] = useState("");
+  const [logInsulin, setLogInsulin] = useState("");
+  const [logNotes, setLogNotes] = useState("");
+  const [logNextCheck, setLogNextCheck] = useState("");
+
+  const openRoundsChart = async (bed: HmsBed) => {
+    setChartBed(bed);
+    const { getIpdLogsForBed } = await import("@/app/hms/phase2-actions");
+    setChartLogs(await getIpdLogsForBed(bed.id));
+  };
+
+  const handleSaveRoundLog = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!chartBed) return;
+    setBusy(true);
+    try {
+      const { addIpdLog, getIpdLogsForBed } = await import("@/app/hms/phase2-actions");
+      await addIpdLog({
+        bedId: chartBed.id,
+        bedNumber: chartBed.bedNumber,
+        patientName: chartBed.patientName,
+        patientPhone: chartBed.patientPhone,
+        bp: logBp,
+        sugarGrbs: logSugar,
+        temp: logTemp,
+        spo2: logSpo2,
+        pulse: logPulse,
+        ivOrInsulin: logInsulin,
+        clinicalNotes: logNotes,
+        nextCheckAt: logNextCheck,
+      });
+      setLogBp("");
+      setLogSugar("");
+      setLogTemp("");
+      setLogSpo2("");
+      setLogPulse("");
+      setLogInsulin("");
+      setLogNotes("");
+      setLogNextCheck("");
+      setChartLogs(await getIpdLogsForBed(chartBed.id));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const occupiedCount = beds.filter((b) => b.status === "occupied").length;
   const availableCount = beds.filter((b) => b.status === "available").length;
@@ -192,6 +244,13 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
                           <p className="text-[11px] text-slate-500 truncate">{bed.doctorName}</p>
                         </div>
                         <div className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => openRoundsChart(bed)}
+                            className="w-full py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-[11px] font-semibold text-white inline-flex items-center justify-center gap-1"
+                          >
+                            <Activity className="w-3 h-3" /> Rounds / Sugar
+                          </button>
                           <Link
                             href={`/hms/discharge?${new URLSearchParams({
                               name: bed.patientName,
@@ -239,6 +298,155 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
           );
         })}
       </div>
+
+      {/* IPD Ward Rounds & Sugar/BP Follow-Up Drawer */}
+      {chartBed && (
+        <div className="bg-white rounded-2xl border-2 border-[#1B3B7B] p-5 space-y-4 shadow-lg">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 className="font-heading font-bold text-sm text-[#102654] flex items-center gap-2">
+                <Activity className="w-4 h-4 text-[#E04F5F]" />
+                IPD Ward Rounds &amp; Sugar/BP Chart — {chartBed.bedNumber} ({chartBed.patientName})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Doctor: {chartBed.doctorName} · Phone: {chartBed.patientPhone || "—"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setChartBed(null)}
+              className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-1 rounded-lg border border-slate-200"
+            >
+              Close Chart
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveRoundLog} className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <input
+              type="text"
+              placeholder="GRBS / Sugar (mg/dL)"
+              value={logSugar}
+              onChange={(e) => setLogSugar(e.target.value)}
+              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+            />
+            <input
+              type="text"
+              placeholder="BP (e.g. 130/80)"
+              value={logBp}
+              onChange={(e) => setLogBp(e.target.value)}
+              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+            />
+            <input
+              type="text"
+              placeholder="Pulse (/min)"
+              value={logPulse}
+              onChange={(e) => setLogPulse(e.target.value)}
+              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+            />
+            <input
+              type="text"
+              placeholder="Temp (°F)"
+              value={logTemp}
+              onChange={(e) => setLogTemp(e.target.value)}
+              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+            />
+            <input
+              type="text"
+              placeholder="SpO2 (%)"
+              value={logSpo2}
+              onChange={(e) => setLogSpo2(e.target.value)}
+              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+            />
+            <input
+              type="text"
+              placeholder="Next Check (e.g. 4 PM)"
+              value={logNextCheck}
+              onChange={(e) => setLogNextCheck(e.target.value)}
+              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+            />
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-3 py-1.5 rounded-lg bg-[#E04F5F] hover:bg-[#c83e4e] text-white text-xs font-semibold disabled:opacity-50"
+            >
+              {busy ? "Saving..." : "+ Log Round"}
+            </button>
+            <input
+              type="text"
+              placeholder="Insulin / IV Meds Given (e.g. Inj. Human Actrapid 6U SC)"
+              value={logInsulin}
+              onChange={(e) => setLogInsulin(e.target.value)}
+              className="col-span-2 sm:col-span-2 lg:col-span-3 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+            />
+            <input
+              type="text"
+              placeholder="Doctor / Nurse Round Notes..."
+              value={logNotes}
+              onChange={(e) => setLogNotes(e.target.value)}
+              className="col-span-2 sm:col-span-2 lg:col-span-4 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+            />
+          </form>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider border-b">
+                  <th className="py-2 px-3">Date &amp; Time</th>
+                  <th className="py-2 px-3">GRBS / Sugar</th>
+                  <th className="py-2 px-3">BP / Pulse</th>
+                  <th className="py-2 px-3">Temp / SpO₂</th>
+                  <th className="py-2 px-3">Insulin / IV Meds</th>
+                  <th className="py-2 px-3">Notes &amp; Next Check</th>
+                  <th className="py-2 px-3">By</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {chartLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-6 text-center text-slate-400">
+                      No ward round entries recorded yet for {chartBed.bedNumber}.
+                    </td>
+                  </tr>
+                ) : (
+                  chartLogs.map((l) => (
+                    <tr key={l.id} className="hover:bg-slate-50/70">
+                      <td className="py-2 px-3 font-medium text-slate-700 whitespace-nowrap">
+                        {l.recordedAt
+                          ? new Date(l.recordedAt).toLocaleString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "—"}
+                      </td>
+                      <td className="py-2 px-3 font-bold text-[#E04F5F]">
+                        {l.sugarGrbs || "—"}
+                      </td>
+                      <td className="py-2 px-3 text-slate-700">
+                        {l.bp || "—"} {l.pulse ? `· ${l.pulse}` : ""}
+                      </td>
+                      <td className="py-2 px-3 text-slate-600">
+                        {l.temp || "—"} {l.spo2 ? `· ${l.spo2}` : ""}
+                      </td>
+                      <td className="py-2 px-3 text-slate-800">{l.ivOrInsulin || "—"}</td>
+                      <td className="py-2 px-3 text-slate-600">
+                        {l.clinicalNotes || "—"}
+                        {l.nextCheckAt && (
+                          <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold text-[10px]">
+                            Next: {l.nextCheckAt}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2 px-3 text-slate-500">{l.recordedBy}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

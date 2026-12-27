@@ -56,6 +56,57 @@ export async function loginHmsRole(
   return { redirectTo: "/hms" };
 }
 
+export async function loginPatientPortal(
+  phone: string,
+  uhid: string
+): Promise<{ success: boolean; redirectTo?: string; error?: string }> {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  const cleanUhid = uhid.trim().toUpperCase();
+  if (digits.length < 6 || !cleanUhid) {
+    return {
+      success: false,
+      error: "Please enter both your registered Mobile Number and UHID.",
+    };
+  }
+
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const res = await pool.query(
+    `SELECT id, uhid, full_name, phone
+     FROM hms_patients
+     WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $1
+       AND UPPER(uhid) = $2
+     LIMIT 1`,
+    [digits, cleanUhid]
+  );
+
+  if (res.rows.length === 0) {
+    return {
+      success: false,
+      error: "Mobile Number and UHID do not match our hospital records.",
+    };
+  }
+
+  const pat = res.rows[0];
+  const user: HmsSessionUser = {
+    role: "patient",
+    name: String(pat.full_name),
+    subtitle: `Patient Portal · UHID ${String(pat.uhid)}`,
+    phone: String(pat.phone),
+    uhid: String(pat.uhid),
+  };
+
+  const store = await cookies();
+  store.set(HMS_COOKIE_NAME, signHmsSession(user), {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+
+  return { success: true, redirectTo: "/portal" };
+}
+
 export async function logoutHms() {
   const store = await cookies();
   store.delete(HMS_COOKIE_NAME);

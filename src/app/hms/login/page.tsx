@@ -67,7 +67,9 @@ export default function HmsLoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const [patientPhone, setPatientPhone] = useState("9876543210");
+  const [patientPhone, setPatientPhone] = useState("");
+  const [patientUhid, setPatientUhid] = useState("");
+  const [patientError, setPatientError] = useState("");
   const [loadingPatient, setLoadingPatient] = useState(false);
 
   const staffRoles = HMS_ROLE_PRESETS.filter((r) => r.role !== "patient");
@@ -108,11 +110,18 @@ export default function HmsLoginPage() {
   };
 
   const handlePatientPortal = async () => {
+    setPatientError("");
     setLoadingPatient(true);
     try {
-      const { loginHmsRole } = await import("@/app/hms/actions");
-      const res = await loginHmsRole("patient", patientPhone);
+      const { loginPatientPortal } = await import("@/app/hms/actions");
+      const res = await loginPatientPortal(patientPhone, patientUhid);
+      if (!res.success || !res.redirectTo) {
+        setPatientError(res.error || "Invalid Mobile Number or UHID.");
+        return;
+      }
       router.push(res.redirectTo);
+    } catch {
+      setPatientError("Unable to open Patient Portal right now.");
     } finally {
       setLoadingPatient(false);
     }
@@ -189,7 +198,7 @@ export default function HmsLoginPage() {
           <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-3">
             Patient Portal
           </p>
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-[#FFF0F2] text-[#E04F5F] flex items-center justify-center shrink-0">
@@ -204,12 +213,19 @@ export default function HmsLoginPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="tel"
                   value={patientPhone}
                   onChange={(e) => setPatientPhone(e.target.value)}
                   placeholder="Mobile number"
+                  className="w-32 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-[#1B3B7B]"
+                />
+                <input
+                  type="text"
+                  value={patientUhid}
+                  onChange={(e) => setPatientUhid(e.target.value)}
+                  placeholder="UHID (GH-2026-0001)"
                   className="w-36 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-[#1B3B7B]"
                 />
                 <button
@@ -218,10 +234,13 @@ export default function HmsLoginPage() {
                   onClick={handlePatientPortal}
                   className="inline-flex items-center gap-1.5 bg-[#E04F5F] hover:bg-[#c83e4e] text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors shrink-0"
                 >
-                  Open Portal <ArrowRight className="w-3.5 h-3.5" />
+                  {loadingPatient ? "Checking..." : "Open Portal"} <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
+            {patientError && (
+              <p className="text-xs font-semibold text-[#E04F5F]">{patientError}</p>
+            )}
           </div>
         </div>
 

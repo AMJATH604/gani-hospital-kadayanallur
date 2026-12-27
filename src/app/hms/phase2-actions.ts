@@ -8,6 +8,7 @@ import {
   type HmsBed,
   type HmsInvoice,
   type HmsInvoiceItem,
+  type HmsIpdLog,
   type HmsMaternityCase,
   type HmsOtCase,
   type HmsPatient,
@@ -383,5 +384,75 @@ export async function deleteHmsInvoice(
   await ensureHmsTables();
   const pool = getHmsPool();
   await pool.query("DELETE FROM hms_invoices WHERE id = $1", [invoiceId]);
+  return { success: true };
+}
+
+// --- IPD Ward Rounds & Sugar/BP Follow-Up Log ---
+export async function getIpdLogsForBed(bedId: number): Promise<HmsIpdLog[]> {
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const res = await pool.query(
+    "SELECT * FROM hms_ipd_logs WHERE bed_id = $1 ORDER BY id DESC LIMIT 40",
+    [bedId]
+  );
+  return res.rows.map((r) => ({
+    id: Number(r.id),
+    bedId: Number(r.bed_id),
+    bedNumber: String(r.bed_number),
+    patientName: String(r.patient_name),
+    patientPhone: String(r.patient_phone || ""),
+    recordedBy: String(r.recorded_by || ""),
+    bp: String(r.bp || ""),
+    sugarGrbs: String(r.sugar_grbs || ""),
+    temp: String(r.temp || ""),
+    spo2: String(r.spo2 || ""),
+    pulse: String(r.pulse || ""),
+    ivOrInsulin: String(r.iv_or_insulin || ""),
+    clinicalNotes: String(r.clinical_notes || ""),
+    nextCheckAt: String(r.next_check_at || ""),
+    recordedAt: r.recorded_at ? new Date(String(r.recorded_at)).toISOString() : "",
+  }));
+}
+
+export async function addIpdLog(input: {
+  bedId: number;
+  bedNumber: string;
+  patientName: string;
+  patientPhone: string;
+  bp?: string;
+  sugarGrbs?: string;
+  temp?: string;
+  spo2?: string;
+  pulse?: string;
+  ivOrInsulin?: string;
+  clinicalNotes?: string;
+  nextCheckAt?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const session = await getHmsSession();
+  if (!session || !["admin", "doctor", "nurse"].includes(session.role)) {
+    return { success: false, error: "Only Doctor, Nurse, or Admin can record IPD rounds." };
+  }
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query(
+    `INSERT INTO hms_ipd_logs
+      (bed_id, bed_number, patient_name, patient_phone, recorded_by, bp, sugar_grbs, temp, spo2, pulse, iv_or_insulin, clinical_notes, next_check_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+    [
+      input.bedId,
+      input.bedNumber,
+      input.patientName,
+      input.patientPhone,
+      session.name,
+      input.bp || "",
+      input.sugarGrbs || "",
+      input.temp || "",
+      input.spo2 || "",
+      input.pulse || "",
+      input.ivOrInsulin || "",
+      input.clinicalNotes || "",
+      input.nextCheckAt || "",
+    ]
+  );
   return { success: true };
 }

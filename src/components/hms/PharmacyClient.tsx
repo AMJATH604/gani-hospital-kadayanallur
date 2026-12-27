@@ -10,14 +10,16 @@ import {
   Search,
   PackageCheck,
   Trash2,
+  ClipboardList,
 } from "lucide-react";
-import type { HmsPharmacyItem } from "@/lib/hms-db";
+import type { HmsOpdToken, HmsPharmacyItem } from "@/lib/hms-db";
 
 interface Props {
   initialItems: HmsPharmacyItem[];
+  rxTokens?: HmsOpdToken[];
 }
 
-export default function PharmacyClient({ initialItems }: Props) {
+export default function PharmacyClient({ initialItems, rxTokens = [] }: Props) {
   const router = useRouter();
   const [items, setItems] = useState<HmsPharmacyItem[]>(initialItems);
   const [search, setSearch] = useState("");
@@ -126,6 +128,39 @@ export default function PharmacyClient({ initialItems }: Props) {
           </span>
         </div>
       </div>
+
+      {/* Today's Doctor Rx Queue */}
+      {rxTokens.length > 0 && (
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#102654] flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-[#E04F5F]" />
+              Today&apos;s Doctor Prescriptions (Rx Queue · {rxTokens.length})
+            </h2>
+            <span className="text-[11px] text-slate-500">
+              Synced live from Doctor Desk
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {rxTokens.map((t) => (
+              <div
+                key={t.id}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1B3B7B]">
+                    {t.tokenCode} · {t.patientName} ({t.phone})
+                  </span>
+                  <span className="text-[11px] text-slate-500">{t.doctorName}</span>
+                </div>
+                <pre className="text-xs font-mono text-slate-800 bg-white border border-slate-200 rounded-lg p-2.5 whitespace-pre-wrap">
+                  {t.prescription}
+                </pre>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Low Stock Alert Banner */}
       {lowStockItems.length > 0 && (

@@ -198,6 +198,24 @@ export interface HmsDischargeSummary {
   createdAt: string;
 }
 
+export interface HmsIpdLog {
+  id: number;
+  bedId: number;
+  bedNumber: string;
+  patientName: string;
+  patientPhone: string;
+  recordedBy: string;
+  bp: string;
+  sugarGrbs: string;
+  temp: string;
+  spo2: string;
+  pulse: string;
+  ivOrInsulin: string;
+  clinicalNotes: string;
+  nextCheckAt: string;
+  recordedAt: string;
+}
+
 let tablesReady = false;
 
 export async function ensureHmsTables(): Promise<void> {
@@ -377,6 +395,26 @@ export async function ensureHmsTables(): Promise<void> {
       status VARCHAR(24) NOT NULL DEFAULT 'draft',
       finalized_by VARCHAR(255) DEFAULT '',
       created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_ipd_logs (
+      id SERIAL PRIMARY KEY,
+      bed_id INTEGER NOT NULL,
+      bed_number VARCHAR(32) NOT NULL,
+      patient_name VARCHAR(255) NOT NULL,
+      patient_phone VARCHAR(32) DEFAULT '',
+      recorded_by VARCHAR(255) DEFAULT '',
+      bp VARCHAR(32) DEFAULT '',
+      sugar_grbs VARCHAR(64) DEFAULT '',
+      temp VARCHAR(32) DEFAULT '',
+      spo2 VARCHAR(32) DEFAULT '',
+      pulse VARCHAR(32) DEFAULT '',
+      iv_or_insulin TEXT DEFAULT '',
+      clinical_notes TEXT DEFAULT '',
+      next_check_at VARCHAR(64) DEFAULT '',
+      recorded_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
 

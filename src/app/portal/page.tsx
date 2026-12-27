@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   Home,
   CalendarDays,
@@ -21,9 +22,12 @@ export const dynamic = "force-dynamic";
 
 export default async function PatientPortalPage() {
   const session = await getHmsSession();
-  const patientName = session?.role === "patient" ? session.name : "Kamala Devi";
-  const patientPhone = session?.phone || "9876543210";
-  const uhid = session?.uhid || "GH-2026-0001";
+  if (!session || (session.role !== "patient" && session.role !== "admin")) {
+    redirect("/hms/login");
+  }
+  const patientName = session.name;
+  const patientPhone = session.phone || "";
+  const uhid = session.uhid || "—";
 
   const [trackedRes, todayTokens, labReports, dischargeSummaries] = await Promise.all([
     trackAppointmentsByPhone(patientPhone),
