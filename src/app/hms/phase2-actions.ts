@@ -30,7 +30,7 @@ async function seedPhase2Defaults() {
         const isSampleOccupied = bedNum === "AC-01" || bedNum === "GW-02" || bedNum === "NICU-01";
         await pool.query(
           `INSERT INTO hms_beds (ward_name, bed_number, status, patient_name, patient_phone, doctor_name, admitted_at)
-           VALUES ($1,$2,$3,$4,$5,$6, CASE WHEN $3='occupied' THEN NOW() ELSE NULL END)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)
            ON CONFLICT (bed_number) DO NOTHING`,
           [
             w.name,
@@ -45,6 +45,7 @@ async function seedPhase2Defaults() {
                   : "",
             bedNum === "AC-01" ? "9876501122" : bedNum === "GW-02" ? "9842199887" : "",
             isSampleOccupied ? "Dr. Baseera Banu" : "",
+            isSampleOccupied ? new Date().toISOString() : null,
           ]
         );
       }
@@ -188,13 +189,14 @@ export async function updateHmsBed(input: {
          patient_name = $2,
          patient_phone = $3,
          doctor_name = $4,
-         admitted_at = CASE WHEN $1 = 'occupied' THEN NOW() ELSE NULL END
-     WHERE id = $5`,
+         admitted_at = $5
+     WHERE id = $6`,
     [
       input.status,
       isOccupied ? input.patientName || "" : "",
       isOccupied ? input.patientPhone || "" : "",
       isOccupied ? input.doctorName || "" : "",
+      isOccupied ? new Date().toISOString() : null,
       input.bedId,
     ]
   );

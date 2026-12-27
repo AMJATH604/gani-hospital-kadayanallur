@@ -49,6 +49,9 @@ export async function loginHmsRole(
   if (role === "front_office") return { redirectTo: "/hms/front-office" };
   if (role === "doctor") return { redirectTo: "/hms/doctor" };
   if (role === "nurse") return { redirectTo: "/hms/nurse" };
+  if (role === "lab") return { redirectTo: "/hms/lab" };
+  if (role === "pharmacist") return { redirectTo: "/hms/pharmacy" };
+  if (role === "billing") return { redirectTo: "/hms/billing" };
   return { redirectTo: "/hms" };
 }
 
@@ -157,7 +160,7 @@ async function ensureDemoSeededForToday(today: string) {
     await pool.query(
       `INSERT INTO hms_opd_tokens
         (token_code, patient_id, patient_name, phone, age, gender, doctor_slug, doctor_name, department_name, room_label, queue_date, status, is_emergency, vitals_json, called_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb, CASE WHEN $12 = 'in_consultation' THEN NOW() ELSE NULL END)`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15)`,
       [
         row[0],
         row[1],
@@ -173,6 +176,7 @@ async function ensureDemoSeededForToday(today: string) {
         row[10],
         row[11],
         row[12],
+        row[10] === "in_consultation" ? new Date().toISOString() : null,
       ]
     );
   }
@@ -264,9 +268,13 @@ export async function updateTokenStatus(
   const pool = getHmsPool();
   await pool.query(
     `UPDATE hms_opd_tokens
-     SET status = $1, called_at = CASE WHEN $1 = 'in_consultation' THEN NOW() ELSE called_at END
-     WHERE id = $2`,
-    [status, tokenId]
+     SET status = $1, called_at = COALESCE($2, called_at)
+     WHERE id = $3`,
+    [
+      status,
+      status === "in_consultation" ? new Date().toISOString() : null,
+      tokenId,
+    ]
   );
   return { success: true };
 }
