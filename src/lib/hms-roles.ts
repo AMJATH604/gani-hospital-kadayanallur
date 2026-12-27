@@ -70,3 +70,54 @@ export const HMS_ROLE_PRESETS: Array<HmsSessionUser & { description: string }> =
     description: "View appointments, prescriptions & lab reports",
   },
 ];
+
+export const HMS_ROLE_HOME: Record<HmsRole, string> = {
+  admin: "/hms",
+  doctor: "/hms/doctor",
+  front_office: "/hms/front-office",
+  nurse: "/hms/nurse",
+  lab: "/hms/lab",
+  pharmacist: "/hms/pharmacy",
+  billing: "/hms/billing",
+  patient: "/portal",
+};
+
+export const HMS_ROLE_ALLOWED_PATHS: Record<HmsRole, string[]> = {
+  admin: ["*"],
+  front_office: [
+    "/hms/front-office",
+    "/hms/patients",
+    "/hms/ipd",
+    "/hms/billing",
+    "/token-board",
+  ],
+  doctor: [
+    "/hms/doctor",
+    "/hms/patients",
+    "/hms/ipd",
+    "/hms/maternity",
+    "/hms/lab",
+    "/token-board",
+  ],
+  nurse: [
+    "/hms/nurse",
+    "/hms/ipd",
+    "/hms/maternity",
+    "/hms/patients",
+    "/token-board",
+  ],
+  lab: ["/hms/lab", "/hms/patients"],
+  pharmacist: ["/hms/pharmacy", "/hms/patients"],
+  billing: ["/hms/billing", "/hms/patients", "/hms/ipd"],
+  patient: ["/portal", "/token-board"],
+};
+
+export function getHmsHomePath(role: HmsRole): string {
+  return HMS_ROLE_HOME[role] || "/hms";
+}
+
+export function canAccessHmsPath(role: HmsRole, path: string): boolean {
+  const allowed = HMS_ROLE_ALLOWED_PATHS[role] || [];
+  if (allowed.includes("*")) return true;
+  return allowed.some((p) => path === p || path.startsWith(`${p}/`));
+}

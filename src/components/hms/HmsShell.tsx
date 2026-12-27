@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -24,7 +24,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
-import type { HmsSessionUser } from "@/lib/hms-roles";
+import {
+  canAccessHmsPath,
+  getHmsHomePath,
+  type HmsSessionUser,
+} from "@/lib/hms-roles";
 
 interface HmsShellProps {
   user: HmsSessionUser;
@@ -82,7 +86,24 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
 
 export default function HmsShell({ user, children }: HmsShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const homePath = getHmsHomePath(user.role);
+  const isAuthorized = canAccessHmsPath(user.role, pathname);
+
+  useEffect(() => {
+    if (!isAuthorized) {
+      router.replace(homePath);
+    }
+  }, [isAuthorized, homePath, router]);
+
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => canAccessHmsPath(user.role, item.href)),
+    }))
+    .filter((group) => group.items.length > 0);
 
   const handleLogout = async () => {
     const { logoutHms } = await import("@/app/hms/actions");
@@ -93,7 +114,7 @@ export default function HmsShell({ user, children }: HmsShellProps) {
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
       {/* Brand */}
       <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <Link href="/hms" className="flex items-center gap-2.5">
+        <Link href={homePath} className="flex items-center gap-2.5">
           <HospitalLogo className="w-9 h-9 shrink-0" />
           <div>
             <p className="font-heading font-bold text-sm text-[#102654] leading-tight">
@@ -116,7 +137,7 @@ export default function HmsShell({ user, children }: HmsShellProps) {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {navGroups.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.title}>
             <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
               {group.title}
@@ -238,16 +259,28 @@ export default function HmsShell({ user, children }: HmsShellProps) {
               <Tv className="w-3.5 h-3.5 text-[#E04F5F]" />
               TV Board
             </Link>
-            <Link
-              href="/admin"
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-[#1B3B7B] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
-            >
-              Website CMS
-            </Link>
+            {user.role === "admin" && (
+              <Link
+                href="/admin"
+                className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-[#1B3B7B] px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+              >
+                Website CMS
+              </Link>
+            )}
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          {isAuthorized ? (
+            children
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center max-w-md mx-auto mt-10">
+              <p className="text-sm font-semibold text-[#102654]">
+                Redirecting to your {user.subtitle} workspace...
+              </p>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );
