@@ -257,6 +257,14 @@ export default function BillingClient({
                       <p className="text-xs text-slate-500 mt-0.5">
                         {inv.category} · Total: ₹{inv.totalAmount} · Paid: ₹{inv.advancePaid} ({inv.paymentMode.toUpperCase()})
                         {balance > 0 ? ` · Balance: ₹${balance}` : ""}
+                        {inv.createdAt &&
+                          ` · ${new Date(inv.createdAt).toLocaleString("en-IN", {
+                            timeZone: "Asia/Kolkata",
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}`}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -320,6 +328,18 @@ export default function BillingClient({
                 <div className="text-right text-xs">
                   <p className="font-mono font-bold text-slate-900">{printInvoice.invoiceNo}</p>
                   <p className="text-slate-500 uppercase">{printInvoice.paymentMode}</p>
+                  {printInvoice.createdAt && (
+                    <p className="text-[11px] text-slate-500">
+                      {new Date(printInvoice.createdAt).toLocaleString("en-IN", {
+                        timeZone: "Asia/Kolkata",
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  )}
                 </div>
               </div>
 

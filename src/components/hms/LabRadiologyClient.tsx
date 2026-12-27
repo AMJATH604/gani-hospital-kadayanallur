@@ -276,7 +276,17 @@ export default function LabRadiologyClient({ initialReports }: Props) {
                       <div className="font-semibold text-[#102654]">
                         {item.patientName}
                       </div>
-                      <div className="text-xs text-slate-500">{item.phone}</div>
+                      <div className="text-xs text-slate-500">
+                        {item.phone}
+                        {item.createdAt &&
+                          ` · ${new Date(item.createdAt).toLocaleString("en-IN", {
+                            timeZone: "Asia/Kolkata",
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}`}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-medium text-slate-800">

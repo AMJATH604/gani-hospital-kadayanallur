@@ -401,7 +401,15 @@ export default function FrontOfficeClient({
                   </td>
                   <td className="py-3 px-4">
                     <p className="font-medium text-slate-900">{t.patientName}</p>
-                    <p className="text-[11px] text-slate-400">{t.phone}</p>
+                    <p className="text-[11px] text-slate-400">
+                      {t.phone}
+                      {t.createdAt &&
+                        ` · ${new Date(t.createdAt).toLocaleTimeString("en-IN", {
+                          timeZone: "Asia/Kolkata",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}`}
+                    </p>
                   </td>
                   <td className="py-3 px-4 text-slate-600">
                     {t.doctorName}

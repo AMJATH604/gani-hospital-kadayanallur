@@ -216,6 +216,16 @@ export default function PatientsClient({
                     <tr key={p.id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-4 font-mono font-bold text-[#1B3B7B] text-xs">
                         {p.uhid}
+                        {p.createdAt && (
+                          <span className="block font-sans font-normal text-[10px] text-slate-400 mt-0.5">
+                            {new Date(p.createdAt).toLocaleDateString("en-IN", {
+                              timeZone: "Asia/Kolkata",
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         <p className="font-medium text-slate-900">{p.fullName}</p>

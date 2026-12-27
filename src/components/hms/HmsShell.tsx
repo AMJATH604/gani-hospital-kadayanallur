@@ -26,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
+import LiveClock from "@/components/hms/LiveClock";
 import {
   canAccessHmsPath,
   getHmsHomePath,
@@ -255,6 +256,7 @@ export default function HmsShell({ user, children }: HmsShellProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            <LiveClock />
             <Link
               href="/token-board"
               target="_blank"
