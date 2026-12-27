@@ -165,6 +165,39 @@ export interface HmsStaffMember {
   createdAt: string;
 }
 
+export interface HmsDischargeMed {
+  medicine: string;
+  dosage: string;
+  timing: string;
+  days: string;
+}
+
+export interface HmsDischargeSummary {
+  id: number;
+  summaryNo: string;
+  patientName: string;
+  phone: string;
+  uhid: string;
+  ageGender: string;
+  wardBed: string;
+  admittingDoctor: string;
+  admissionDate: string;
+  dischargeDate: string;
+  dischargeType: "Recovered" | "Referred" | "LAMA";
+  chiefComplaints: string;
+  finalDiagnosis: string;
+  proceduresOrDelivery: string;
+  hospitalCourse: string;
+  vitalsAtDischarge: string;
+  medications: HmsDischargeMed[];
+  adviceAndDiet: string;
+  warningSigns: string;
+  followUpDate: string;
+  status: "draft" | "finalized";
+  finalizedBy: string;
+  createdAt: string;
+}
+
 let tablesReady = false;
 
 export async function ensureHmsTables(): Promise<void> {
@@ -315,6 +348,34 @@ export async function ensureHmsTables(): Promise<void> {
       subtitle VARCHAR(255) DEFAULT '',
       doctor_slug VARCHAR(120) DEFAULT '',
       is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_discharge_summaries (
+      id SERIAL PRIMARY KEY,
+      summary_no VARCHAR(32) UNIQUE NOT NULL,
+      patient_name VARCHAR(255) NOT NULL,
+      phone VARCHAR(32) NOT NULL,
+      uhid VARCHAR(32) DEFAULT '',
+      age_gender VARCHAR(64) DEFAULT '',
+      ward_bed VARCHAR(64) DEFAULT '',
+      admitting_doctor VARCHAR(255) DEFAULT 'Dr. Baseera Banu',
+      admission_date VARCHAR(32) DEFAULT '',
+      discharge_date VARCHAR(32) DEFAULT '',
+      discharge_type VARCHAR(32) NOT NULL DEFAULT 'Recovered',
+      chief_complaints TEXT DEFAULT '',
+      final_diagnosis TEXT DEFAULT '',
+      procedures_or_delivery TEXT DEFAULT '',
+      hospital_course TEXT DEFAULT '',
+      vitals_at_discharge TEXT DEFAULT '',
+      medications_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      advice_and_diet TEXT DEFAULT '',
+      warning_signs TEXT DEFAULT '',
+      follow_up_date VARCHAR(32) DEFAULT '',
+      status VARCHAR(24) NOT NULL DEFAULT 'draft',
+      finalized_by VARCHAR(255) DEFAULT '',
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);

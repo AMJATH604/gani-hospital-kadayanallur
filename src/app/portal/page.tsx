@@ -14,6 +14,7 @@ import HospitalLogo from "@/components/shared/HospitalLogo";
 import { getHmsSession } from "@/lib/hms-auth";
 import { getTodayOpdTokens } from "@/app/hms/actions";
 import { getHmsLabReports } from "@/app/hms/phase3-actions";
+import { getDischargeSummaries } from "@/app/hms/discharge-actions";
 import { trackAppointmentsByPhone } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +25,11 @@ export default async function PatientPortalPage() {
   const patientPhone = session?.phone || "9876543210";
   const uhid = session?.uhid || "GH-2026-0001";
 
-  const [trackedRes, todayTokens, labReports] = await Promise.all([
+  const [trackedRes, todayTokens, labReports, dischargeSummaries] = await Promise.all([
     trackAppointmentsByPhone(patientPhone),
     getTodayOpdTokens(),
     getHmsLabReports(patientPhone),
+    getDischargeSummaries({ phoneFilter: patientPhone, finalizedOnly: true }),
   ]);
 
   const patientTokens = todayTokens.filter(
@@ -260,6 +262,36 @@ export default async function PatientPortalPage() {
               </p>
             )}
           </div>
+
+          {/* Finalized Discharge Summaries */}
+          {dischargeSummaries.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+              <h2 className="font-heading font-semibold text-sm text-slate-900">
+                Discharge Summaries
+              </h2>
+              <div className="divide-y divide-slate-100 text-xs sm:text-sm">
+                {dischargeSummaries.map((ds) => (
+                  <div key={ds.id} className="py-3 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-[#102654]">
+                        {ds.summaryNo} · {ds.finalDiagnosis || ds.dischargeType}
+                      </p>
+                      <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full">
+                        {ds.dischargeDate || "Finalized"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Doctor: {ds.admittingDoctor}
+                      {ds.followUpDate ? ` · Follow-up: ${ds.followUpDate}` : ""}
+                    </p>
+                    {ds.adviceAndDiet && (
+                      <p className="text-xs text-slate-600">{ds.adviceAndDiet}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BedDouble, CheckCircle2, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { BedDouble, CheckCircle2, Sparkles, FileText } from "lucide-react";
 import type { HmsBed } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 
@@ -183,14 +184,28 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
                           <p className="font-semibold text-slate-800 truncate">{bed.patientName}</p>
                           <p className="text-[11px] text-slate-500 truncate">{bed.doctorName}</p>
                         </div>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleBedStatus(bed, "cleaning")}
-                          className="w-full py-1 rounded bg-white border border-slate-200 hover:border-[#E04F5F] text-[11px] font-semibold text-slate-700"
-                        >
-                          Discharge
-                        </button>
+                        <div className="space-y-1">
+                          <Link
+                            href={`/hms/discharge?${new URLSearchParams({
+                              name: bed.patientName,
+                              phone: bed.patientPhone,
+                              wardBed: bed.bedNumber,
+                              doctor: bed.doctorName,
+                              ...(bed.admittedAt ? { admissionDate: bed.admittedAt.slice(0, 10) } : {}),
+                            }).toString()}`}
+                            className="w-full py-1 rounded bg-[#1B3B7B] hover:bg-[#102654] text-[11px] font-semibold text-white inline-flex items-center justify-center gap-1"
+                          >
+                            <FileText className="w-3 h-3" /> Summary
+                          </Link>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleBedStatus(bed, "cleaning")}
+                            className="w-full py-1 rounded bg-white border border-slate-200 hover:border-[#E04F5F] text-[11px] font-semibold text-slate-700"
+                          >
+                            Discharge
+                          </button>
+                        </div>
                       </>
                     ) : bed.status === "cleaning" ? (
                       <button

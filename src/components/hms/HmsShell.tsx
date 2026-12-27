@@ -22,6 +22,7 @@ import {
   X,
   ExternalLink,
   ShieldCheck,
+  FileText,
   type LucideIcon,
 } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
@@ -66,6 +67,7 @@ const navGroups: Array<{ title: string; items: NavItem[] }> = [
       { label: "Nurse Vitals", href: "/hms/nurse", icon: HeartPulse },
       { label: "IPD & 30-Bed Wards", href: "/hms/ipd", icon: BedDouble },
       { label: "Maternity, NICU & OT", href: "/hms/maternity", icon: Baby },
+      { label: "Discharge Summary", href: "/hms/discharge", icon: FileText },
     ],
   },
   {
