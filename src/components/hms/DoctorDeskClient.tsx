@@ -1,0 +1,325 @@
+"use client";
+
+import { useState } from "react";
+import { Megaphone, Printer, CheckCircle2, HeartPulse } from "lucide-react";
+import { INITIAL_DOCTORS } from "@/lib/constants";
+import type { HmsOpdToken } from "@/lib/hms-db";
+
+export default function DoctorDeskClient({
+  initialTokens,
+  defaultDoctorSlug,
+}: {
+  initialTokens: HmsOpdToken[];
+  defaultDoctorSlug: string;
+}) {
+  const [tokens, setTokens] = useState<HmsOpdToken[]>(initialTokens);
+  const [doctorSlug, setDoctorSlug] = useState(defaultDoctorSlug);
+
+  const doctorTokens = tokens.filter((t) => t.doctorSlug === doctorSlug);
+  const activePatient =
+    doctorTokens.find((t) => t.status === "in_consultation") ||
+    doctorTokens.find((t) => t.status === "waiting") ||
+    null;
+
+  const [complaints, setComplaints] = useState(activePatient?.complaints || "");
+  const [diagnosis, setDiagnosis] = useState(activePatient?.diagnosis || "");
+  const [prescription, setPrescription] = useState(activePatient?.prescription || "");
+  const [labOrders, setLabOrders] = useState(activePatient?.labOrders || "");
+  const [followUpDate, setFollowUpDate] = useState(activePatient?.followUpDate || "");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const syncForm = (tok: HmsOpdToken | null) => {
+    setComplaints(tok?.complaints || "");
+    setDiagnosis(tok?.diagnosis || "");
+    setPrescription(tok?.prescription || "");
+    setLabOrders(tok?.labOrders || "");
+    setFollowUpDate(tok?.followUpDate || "");
+  };
+
+  const handleDoctorChange = (slug: string) => {
+    setDoctorSlug(slug);
+    const list = tokens.filter((t) => t.doctorSlug === slug);
+    const nextActive =
+      list.find((t) => t.status === "in_consultation") ||
+      list.find((t) => t.status === "waiting") ||
+      null;
+    syncForm(nextActive);
+    setNotice(null);
+  };
+
+  const handleCallNext = async () => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { callNextPatientForDoctor, getTodayOpdTokens } = await import(
+        "@/app/hms/actions"
+      );
+      const res = await callNextPatientForDoctor(doctorSlug);
+      const fresh = await getTodayOpdTokens();
+      setTokens(fresh);
+      syncForm(res.called || null);
+      setNotice(
+        res.called
+          ? `Called ${res.called.tokenCode} (${res.called.patientName}) to ${res.called.roomLabel} — updated on TV Board.`
+          : "No waiting patients remaining in queue."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveConsult = async (markCompleted: boolean) => {
+    if (!activePatient) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { saveDoctorConsultation, getTodayOpdTokens } = await import(
+        "@/app/hms/actions"
+      );
+      await saveDoctorConsultation(activePatient.id, {
+        complaints,
+        diagnosis,
+        prescription,
+        labOrders,
+        followUpDate,
+        markCompleted,
+      });
+      const fresh = await getTodayOpdTokens();
+      setTokens(fresh);
+      setNotice(
+        markCompleted
+          ? `Saved & completed consultation for ${activePatient.tokenCode}.`
+          : `Saved consultation notes for ${activePatient.tokenCode}.`
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const waitingList = doctorTokens.filter((t) => t.status === "waiting");
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-slate-900">
+            Doctor Consultation &amp; Rx Desk
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Call next patient to update the TV Token Board, review Nurse vitals, and print OP slips.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={doctorSlug}
+            onChange={(e) => handleDoctorChange(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-800"
+          >
+            {INITIAL_DOCTORS.map((d) => (
+              <option key={d.slug} value={d.slug}>
+                {d.name} ({d.department})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleCallNext}
+            className="inline-flex items-center gap-2 bg-[#E04F5F] hover:bg-[#c83e4e] disabled:opacity-60 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors"
+          >
+            <Megaphone className="w-4 h-4" /> Call Next Patient
+          </button>
+        </div>
+      </div>
+
+      {notice && (
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800 flex items-center gap-2 print:hidden">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Waiting Queue Column */}
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 overflow-hidden h-fit print:hidden">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Waiting Queue ({waitingList.length})
+            </span>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {waitingList.length === 0 ? (
+              <p className="p-5 text-xs text-slate-400 text-center">No patients waiting.</p>
+            ) : (
+              waitingList.map((w) => (
+                <div key={w.id} className="px-4 py-3 flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      <span className="text-[#1B3B7B] font-bold mr-2">{w.tokenCode}</span>
+                      {w.patientName}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {w.age ? `${w.age}y · ` : ""}{w.phone}
+                    </p>
+                  </div>
+                  {w.isEmergency && (
+                    <span className="text-[10px] font-bold bg-red-100 text-red-700 px-2 py-0.5 rounded">
+                      EMG
+                    </span>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Active Consultation & Printable Letterhead */}
+        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+          {/* Print Letterhead */}
+          <div className="hidden print:block border-b-2 border-[#1B3B7B] pb-3 mb-4">
+            <h2 className="text-xl font-bold text-[#1B3B7B]">
+              GANI HOSPITAL — MATERNITY &amp; MULTI-SPECIALTY
+            </h2>
+            <p className="text-xs text-slate-600">
+              314-A, Main Bazaar Road, Kadayanallur · Ph: 9787381234 / 04633-299300
+            </p>
+          </div>
+
+          {activePatient ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <span className="inline-block text-xs font-bold bg-[#1B3B7B] text-white px-2.5 py-0.5 rounded-md mr-2">
+                    {activePatient.tokenCode}
+                  </span>
+                  <span className="font-display text-xl font-bold text-slate-900">
+                    {activePatient.patientName}
+                  </span>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {activePatient.doctorName} ({activePatient.roomLabel}) · Phone: {activePatient.phone}
+                    {activePatient.age ? ` · Age: ${activePatient.age}` : ""}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 border border-slate-200 hover:border-[#1B3B7B] text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold print:hidden"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Print OP Slip
+                </button>
+              </div>
+
+              {/* Nurse Vitals Strip */}
+              <div className="rounded-xl bg-[#F8FAFC] border border-slate-200 p-3 flex flex-wrap items-center gap-4 text-xs">
+                <span className="font-semibold text-[#1B3B7B] flex items-center gap-1">
+                  <HeartPulse className="w-3.5 h-3.5 text-[#E04F5F]" /> Vitals:
+                </span>
+                <span>BP: <strong>{activePatient.vitals?.bp || "—"}</strong></span>
+                <span>Pulse: <strong>{activePatient.vitals?.pulse || "—"}</strong></span>
+                <span>Temp: <strong>{activePatient.vitals?.temp || "—"}</strong></span>
+                <span>SpO₂: <strong>{activePatient.vitals?.spo2 || "—"}</strong></span>
+                <span>Wt: <strong>{activePatient.vitals?.weight || "—"}</strong></span>
+                {activePatient.vitals?.lmp && (
+                  <span>LMP: <strong>{activePatient.vitals.lmp}</strong></span>
+                )}
+              </div>
+
+              {/* Clinical Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Chief Complaints
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={complaints}
+                    onChange={(e) => setComplaints(e.target.value)}
+                    placeholder="Symptoms / duration..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1B3B7B]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Diagnosis / Assessment
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={diagnosis}
+                    onChange={(e) => setDiagnosis(e.target.value)}
+                    placeholder="Clinical diagnosis..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1B3B7B]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Rx — Prescription (Medicines, Dosage &amp; Days)
+                </label>
+                <textarea
+                  rows={4}
+                  value={prescription}
+                  onChange={(e) => setPrescription(e.target.value)}
+                  placeholder={"1. Tab. Paracetamol 500mg — 1-0-1 x 3 days\n2. Cap. Folic Acid 5mg — 0-1-0 x 30 days"}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-[#1B3B7B]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Lab / Ultrasound Orders
+                  </label>
+                  <input
+                    type="text"
+                    value={labOrders}
+                    onChange={(e) => setLabOrders(e.target.value)}
+                    placeholder="e.g., CBC, Blood Sugar, Anomaly Scan"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1B3B7B]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Follow-up Date
+                  </label>
+                  <input
+                    type="date"
+                    value={followUpDate}
+                    onChange={(e) => setFollowUpDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#1B3B7B]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 pt-2 print:hidden">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleSaveConsult(false)}
+                  className="border border-[#1B3B7B] text-[#1B3B7B] hover:bg-[#1B3B7B]/5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold"
+                >
+                  Save Draft
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleSaveConsult(true)}
+                  className="bg-[#1B3B7B] hover:bg-[#102654] text-white px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold"
+                >
+                  Save &amp; Complete Visit
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">
+              No patients queued for this doctor today. Issue a token in Front Office or switch doctor above.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,406 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  ensureHmsTables,
+  getDefaultRoom,
+  getDeptPrefix,
+  getHmsPool,
+  getTodayIstDate,
+  mapTokenRow,
+  type HmsOpdToken,
+  type HmsVitals,
+} from "@/lib/hms-db";
+import {
+  HMS_COOKIE_NAME,
+  HMS_ROLE_PRESETS,
+  signHmsSession,
+  type HmsRole,
+  type HmsSessionUser,
+} from "@/lib/hms-auth";
+import { INITIAL_DOCTORS } from "@/lib/constants";
+
+export async function loginHmsRole(
+  role: HmsRole,
+  customPhone?: string
+): Promise<{ redirectTo: string }> {
+  const preset =
+    HMS_ROLE_PRESETS.find((r) => r.role === role) || HMS_ROLE_PRESETS[0];
+
+  const user: HmsSessionUser = {
+    role: preset.role,
+    name: preset.name,
+    subtitle: preset.subtitle,
+    doctorSlug: preset.doctorSlug,
+    phone: customPhone?.trim() || preset.phone,
+    uhid: preset.uhid,
+  };
+
+  const store = await cookies();
+  store.set(HMS_COOKIE_NAME, signHmsSession(user), {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+
+  if (role === "patient") return { redirectTo: "/portal" };
+  if (role === "front_office") return { redirectTo: "/hms/front-office" };
+  if (role === "doctor") return { redirectTo: "/hms/doctor" };
+  if (role === "nurse") return { redirectTo: "/hms/nurse" };
+  return { redirectTo: "/hms" };
+}
+
+export async function logoutHms() {
+  const store = await cookies();
+  store.delete(HMS_COOKIE_NAME);
+  redirect("/hms/login");
+}
+
+async function ensureDemoSeededForToday(today: string) {
+  const pool = getHmsPool();
+  const countRes = await pool.query(
+    "SELECT count(*)::int as c FROM hms_opd_tokens WHERE queue_date = $1",
+    [today]
+  );
+  if (countRes.rows[0].c > 0) return;
+
+  // Ensure demo patient Kamala Devi exists
+  const patRes = await pool.query(
+    `INSERT INTO hms_patients (uhid, full_name, phone, age, gender, blood_group, address)
+     VALUES ('GH-2026-0001', 'Kamala Devi', '9876543210', 28, 'female', 'O+', 'Kadayanallur')
+     ON CONFLICT (uhid) DO UPDATE SET full_name = EXCLUDED.full_name
+     RETURNING id`
+  );
+  const patId = patRes.rows[0].id;
+
+  const samples = [
+    [
+      "OBG-001",
+      patId,
+      "Kamala Devi",
+      "9876543210",
+      28,
+      "female",
+      "dr-baseera-banu",
+      "Dr. Baseera Banu",
+      "Obstetrics & Gynecology",
+      "OP-1",
+      "in_consultation",
+      false,
+      JSON.stringify({ bp: "118/76", pulse: "78", temp: "98.4°F", spo2: "99%", weight: "62 kg", lmp: "12 Jun" }),
+    ],
+    [
+      "OBG-002",
+      null,
+      "Fathima Beevi",
+      "9842100112",
+      25,
+      "female",
+      "dr-baseera-banu",
+      "Dr. Baseera Banu",
+      "Obstetrics & Gynecology",
+      "OP-1",
+      "waiting",
+      false,
+      JSON.stringify({ bp: "112/72", pulse: "82", temp: "98.6°F", weight: "58 kg" }),
+    ],
+    [
+      "GEN-001",
+      null,
+      "Mohamed Ali",
+      "9789012345",
+      44,
+      "male",
+      "dr-usman",
+      "Dr. A. Usman",
+      "General Medicine",
+      "OP-2",
+      "in_consultation",
+      false,
+      JSON.stringify({ bp: "136/86", pulse: "84", temp: "99.1°F", spo2: "98%", weight: "74 kg" }),
+    ],
+    [
+      "GEN-002",
+      null,
+      "Lakshmi Narayanan",
+      "9443123456",
+      52,
+      "female",
+      "dr-usman",
+      "Dr. A. Usman",
+      "General Medicine",
+      "OP-2",
+      "waiting",
+      false,
+      JSON.stringify({}),
+    ],
+    [
+      "CAR-001",
+      null,
+      "Subramanian R.",
+      "9894554321",
+      58,
+      "male",
+      "dr-packiya-selvam",
+      "Dr. Packiya Selvam",
+      "Cardiology",
+      "OP-3",
+      "in_consultation",
+      false,
+      JSON.stringify({ bp: "142/90", pulse: "76", spo2: "97%" }),
+    ],
+  ];
+
+  for (const row of samples) {
+    await pool.query(
+      `INSERT INTO hms_opd_tokens
+        (token_code, patient_id, patient_name, phone, age, gender, doctor_slug, doctor_name, department_name, room_label, queue_date, status, is_emergency, vitals_json, called_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb, CASE WHEN $12 = 'in_consultation' THEN NOW() ELSE NULL END)`,
+      [
+        row[0],
+        row[1],
+        row[2],
+        row[3],
+        row[4],
+        row[5],
+        row[6],
+        row[7],
+        row[8],
+        row[9],
+        today,
+        row[10],
+        row[11],
+        row[12],
+      ]
+    );
+  }
+}
+
+export async function getTodayOpdTokens(doctorSlug?: string): Promise<HmsOpdToken[]> {
+  await ensureHmsTables();
+  const today = getTodayIstDate();
+  await ensureDemoSeededForToday(today);
+  const pool = getHmsPool();
+
+  const res = doctorSlug
+    ? await pool.query(
+        "SELECT * FROM hms_opd_tokens WHERE queue_date = $1 AND doctor_slug = $2 ORDER BY is_emergency DESC, id ASC",
+        [today, doctorSlug]
+      )
+    : await pool.query(
+        "SELECT * FROM hms_opd_tokens WHERE queue_date = $1 ORDER BY is_emergency DESC, id ASC",
+        [today]
+      );
+
+  return res.rows.map((r) => mapTokenRow(r as Record<string, unknown>));
+}
+
+export async function issueOpdToken(input: {
+  patientName: string;
+  phone: string;
+  age?: number;
+  gender?: string;
+  doctorSlug: string;
+  roomLabel?: string;
+  appointmentId?: number;
+  isEmergency?: boolean;
+}): Promise<{ success: boolean; token?: HmsOpdToken; message?: string }> {
+  try {
+    await ensureHmsTables();
+    const pool = getHmsPool();
+    const today = getTodayIstDate();
+
+    const doc =
+      INITIAL_DOCTORS.find((d) => d.slug === input.doctorSlug) ||
+      INITIAL_DOCTORS[0];
+    const prefix = input.isEmergency ? "EMG" : getDeptPrefix(doc.department);
+
+    const countRes = await pool.query(
+      "SELECT count(*)::int as c FROM hms_opd_tokens WHERE queue_date = $1 AND token_code LIKE $2",
+      [today, `${prefix}-%`]
+    );
+    const nextNum = countRes.rows[0].c + 1;
+    const tokenCode = `${prefix}-${String(nextNum).padStart(3, "0")}`;
+    const room = input.roomLabel?.trim() || getDefaultRoom(doc.slug);
+
+    const ins = await pool.query(
+      `INSERT INTO hms_opd_tokens
+        (token_code, patient_name, phone, age, gender, doctor_slug, doctor_name, department_name, room_label, appointment_id, queue_date, status, is_emergency)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'waiting',$12)
+       RETURNING *`,
+      [
+        tokenCode,
+        input.patientName.trim(),
+        input.phone.trim(),
+        input.age || null,
+        input.gender || null,
+        doc.slug,
+        doc.name,
+        doc.department,
+        room,
+        input.appointmentId || null,
+        today,
+        Boolean(input.isEmergency),
+      ]
+    );
+
+    return {
+      success: true,
+      token: mapTokenRow(ins.rows[0] as Record<string, unknown>),
+    };
+  } catch (err) {
+    console.error("issueOpdToken error:", err);
+    return { success: false, message: "Could not generate OPD token." };
+  }
+}
+
+export async function updateTokenStatus(
+  tokenId: number,
+  status: HmsOpdToken["status"]
+): Promise<{ success: boolean }> {
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query(
+    `UPDATE hms_opd_tokens
+     SET status = $1, called_at = CASE WHEN $1 = 'in_consultation' THEN NOW() ELSE called_at END
+     WHERE id = $2`,
+    [status, tokenId]
+  );
+  return { success: true };
+}
+
+export async function callNextPatientForDoctor(
+  doctorSlug: string
+): Promise<{ success: boolean; called?: HmsOpdToken | null }> {
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const today = getTodayIstDate();
+
+  // Mark currently active consultation for this doctor as completed
+  await pool.query(
+    "UPDATE hms_opd_tokens SET status = 'completed' WHERE queue_date = $1 AND doctor_slug = $2 AND status = 'in_consultation'",
+    [today, doctorSlug]
+  );
+
+  // Pick next waiting patient (emergency first, then FIFO)
+  const nextRes = await pool.query(
+    `SELECT id FROM hms_opd_tokens
+     WHERE queue_date = $1 AND doctor_slug = $2 AND status = 'waiting'
+     ORDER BY is_emergency DESC, id ASC LIMIT 1`,
+    [today, doctorSlug]
+  );
+
+  if (nextRes.rows.length === 0) {
+    return { success: true, called: null };
+  }
+
+  const upd = await pool.query(
+    "UPDATE hms_opd_tokens SET status = 'in_consultation', called_at = NOW() WHERE id = $1 RETURNING *",
+    [nextRes.rows[0].id]
+  );
+
+  return {
+    success: true,
+    called: mapTokenRow(upd.rows[0] as Record<string, unknown>),
+  };
+}
+
+export async function saveTokenVitals(
+  tokenId: number,
+  vitals: HmsVitals
+): Promise<{ success: boolean }> {
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query(
+    "UPDATE hms_opd_tokens SET vitals_json = $1::jsonb WHERE id = $2",
+    [JSON.stringify(vitals), tokenId]
+  );
+  return { success: true };
+}
+
+export async function saveDoctorConsultation(
+  tokenId: number,
+  data: {
+    complaints: string;
+    diagnosis: string;
+    prescription: string;
+    labOrders: string;
+    followUpDate: string;
+    markCompleted?: boolean;
+  }
+): Promise<{ success: boolean }> {
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query(
+    `UPDATE hms_opd_tokens
+     SET complaints = $1, diagnosis = $2, prescription = $3, lab_orders = $4, follow_up_date = $5,
+         status = CASE WHEN $6 THEN 'completed' ELSE status END
+     WHERE id = $7`,
+    [
+      data.complaints,
+      data.diagnosis,
+      data.prescription,
+      data.labOrders,
+      data.followUpDate,
+      Boolean(data.markCompleted),
+      tokenId,
+    ]
+  );
+  return { success: true };
+}
+
+export async function getUpcomingWebsiteAppointments(): Promise<
+  Array<{
+    id: number;
+    patientName: string;
+    phone: string;
+    age: number | null;
+    gender: string | null;
+    doctorName: string;
+    doctorSlug: string;
+    departmentName: string;
+    appointmentDate: string;
+    timeSlot: string;
+    status: string;
+  }>
+> {
+  try {
+    const pool = getHmsPool();
+    const res = await pool.query(`
+      SELECT a.id, a.patient_name, a.phone, a.age, a.gender, a.appointment_date, a.time_slot, a.status,
+             d.name as doctor_name, d.slug as doctor_slug,
+             dep.name as department_name
+      FROM appointments a
+      LEFT JOIN doctors d ON a.doctor_id = d.id
+      LEFT JOIN departments dep ON a.department_id = dep.id
+      WHERE a.status != 'cancelled'
+      ORDER BY a.created_at DESC
+      LIMIT 15
+    `);
+
+    return res.rows.map((r) => ({
+      id: Number(r.id),
+      patientName: String(r.patient_name || ""),
+      phone: String(r.phone || ""),
+      age: r.age ? Number(r.age) : null,
+      gender: r.gender ? String(r.gender) : null,
+      doctorName: r.doctor_name ? String(r.doctor_name) : "Dr. Baseera Banu",
+      doctorSlug: r.doctor_slug ? String(r.doctor_slug) : "dr-baseera-banu",
+      departmentName: r.department_name ? String(r.department_name) : "General Consultation",
+      appointmentDate: r.appointment_date
+        ? new Date(String(r.appointment_date)).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : "—",
+      timeSlot: String(r.time_slot || "—"),
+      status: String(r.status || "pending"),
+    }));
+  } catch (err) {
+    console.error("getUpcomingWebsiteAppointments error:", err);
+    return [];
+  }
+}
