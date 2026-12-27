@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Receipt, Printer, CheckCircle2, Trash2, Plus } from "lucide-react";
+import HospitalLogo from "@/components/shared/HospitalLogo";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsInvoice } from "@/lib/hms-db";
 
@@ -328,13 +329,16 @@ export default function BillingClient({
           {printInvoice && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
               <div className="flex items-start justify-between border-b-2 border-[#1B3B7B] pb-3">
-                <div>
-                  <h3 className="font-display text-lg font-bold text-[#1B3B7B]">
-                    GANI HOSPITAL — RECEIPT
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    314-A, Main Bazaar Road, Kadayanallur · Ph: 9787381234
-                  </p>
+                <div className="flex items-center gap-3">
+                  <HospitalLogo className="w-11 h-11 shrink-0" />
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-[#1B3B7B]">
+                      GANI HOSPITAL — RECEIPT
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      314-A, Main Bazaar Road, Kadayanallur · Ph: 7695858677 / 04633 - 299300
+                    </p>
+                  </div>
                 </div>
                 <div className="text-right text-xs">
                   <p className="font-mono font-bold text-slate-900">{printInvoice.invoiceNo}</p>

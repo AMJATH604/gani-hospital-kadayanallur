@@ -15,6 +15,7 @@ import { getHmsInvoices, getHmsBeds } from "@/app/hms/phase2-actions";
 import { getHmsLabReports, getHmsPharmacyItems } from "@/app/hms/phase3-actions";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 import HmsShell from "@/components/hms/HmsShell";
+import HospitalLogo from "@/components/shared/HospitalLogo";
 import PrintButton from "@/components/hms/PrintButton";
 import ExportMisCsvButton from "@/components/hms/ExportMisCsvButton";
 
@@ -124,6 +125,19 @@ export default async function HmsReportsPage({
   return (
     <HmsShell user={user}>
       <div className="space-y-6">
+        {/* Print Letterhead */}
+        <div className="hidden print:flex items-center gap-3 border-b-2 border-[#1B3B7B] pb-3">
+          <HospitalLogo className="w-11 h-11 shrink-0" />
+          <div>
+            <h2 className="font-display text-lg font-bold text-[#1B3B7B]">
+              GANI HOSPITAL — SHIFT CLOSING &amp; MIS REPORT
+            </h2>
+            <p className="text-xs text-slate-600">
+              314-A, Main Bazaar Road, Kadayanallur · Cell: 7695858677 · Ph: 04633 - 299300
+            </p>
+          </div>
+        </div>
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>

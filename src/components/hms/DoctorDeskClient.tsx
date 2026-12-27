@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Megaphone, Printer, CheckCircle2, HeartPulse, History, Sparkles } from "lucide-react";
+import HospitalLogo from "@/components/shared/HospitalLogo";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 import type { HmsOpdToken } from "@/lib/hms-db";
 
@@ -278,13 +279,16 @@ export default function DoctorDeskClient({
         {/* Active Consultation & Printable Letterhead */}
         <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
           {/* Print Letterhead */}
-          <div className="hidden print:block border-b-2 border-[#1B3B7B] pb-3 mb-4">
-            <h2 className="text-xl font-bold text-[#1B3B7B]">
-              GANI HOSPITAL — MATERNITY &amp; MULTI-SPECIALTY
-            </h2>
-            <p className="text-xs text-slate-600">
-              314-A, Main Bazaar Road, Kadayanallur · Ph: 9787381234 / 04633-299300
-            </p>
+          <div className="hidden print:flex items-center gap-3 border-b-2 border-[#1B3B7B] pb-3 mb-4">
+            <HospitalLogo className="w-12 h-12 shrink-0" />
+            <div>
+              <h2 className="text-xl font-bold text-[#1B3B7B]">
+                GANI HOSPITAL — MATERNITY &amp; MULTI-SPECIALTY
+              </h2>
+              <p className="text-xs text-slate-600">
+                314-A, Main Bazaar Road, Kadayanallur · Cell: 7695858677 / 9787381234 · Ph: 04633-299300
+              </p>
+            </div>
           </div>
 
           {activePatient ? (
