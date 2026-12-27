@@ -8,12 +8,15 @@ declare global {
 
 export function getHmsPool(): Pool {
   if (!global.__ganiHmsPool) {
-    const uri = cleanEnv(process.env.DATABASE_URI);
+    let uri = cleanEnv(process.env.DATABASE_URI);
     const isLocal = uri.includes("localhost") || uri.includes("127.0.0.1");
+    if (uri.includes("pooler.supabase.com:5432")) {
+      uri = uri.replace("pooler.supabase.com:5432", "pooler.supabase.com:6543");
+    }
     global.__ganiHmsPool = new Pool({
       connectionString: uri,
-      max: 3,
-      idleTimeoutMillis: 10000,
+      max: 1,
+      idleTimeoutMillis: 3000,
       connectionTimeoutMillis: 10000,
       ssl: isLocal ? false : { rejectUnauthorized: false },
     });
