@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, UserPlus, CheckCircle2, ArrowRight, Trash2 } from "lucide-react";
+import { Search, UserPlus, CheckCircle2, ArrowRight, Trash2, Pencil } from "lucide-react";
 import type { HmsPatient } from "@/lib/hms-db";
 
 export default function PatientsClient({
@@ -23,6 +23,27 @@ export default function PatientsClient({
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [lastRegisteredUrl, setLastRegisteredUrl] = useState<string | null>(null);
+  const [editingPatientId, setEditingPatientId] = useState<number | null>(null);
+
+  const startEditPatient = (p: HmsPatient) => {
+    setEditingPatientId(p.id);
+    setFullName(p.fullName);
+    setPhone(p.phone);
+    setAge(p.age ? String(p.age) : "");
+    setGender(p.gender || "female");
+    setBloodGroup(p.bloodGroup || "");
+    setAddress(p.address || "");
+    setToast(null);
+  };
+
+  const cancelEditPatient = () => {
+    setEditingPatientId(null);
+    setFullName("");
+    setPhone("");
+    setAge("");
+    setBloodGroup("");
+    setAddress("");
+  };
 
   const handleSearch = async (q: string) => {
     setSearch(q);
@@ -49,6 +70,25 @@ export default function PatientsClient({
     setSaving(true);
     setToast(null);
     try {
+      if (editingPatientId) {
+        const { updateHmsPatient, getHmsPatients } = await import(
+          "@/app/hms/phase2-actions"
+        );
+        await updateHmsPatient({
+          id: editingPatientId,
+          fullName,
+          phone,
+          age: age ? parseInt(age, 10) : undefined,
+          gender,
+          bloodGroup,
+          address,
+        });
+        setToast(`Updated patient details for ${fullName}`);
+        cancelEditPatient();
+        setPatients(await getHmsPatients(search));
+        return;
+      }
+
       const { registerHmsPatient, getHmsPatients } = await import(
         "@/app/hms/phase2-actions"
       );
@@ -114,9 +154,21 @@ export default function PatientsClient({
           onSubmit={handleRegister}
           className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 h-fit"
         >
-          <h2 className="font-heading font-semibold text-sm text-slate-900 flex items-center gap-2">
-            <UserPlus className="w-4 h-4 text-[#E04F5F]" /> New Patient Registration
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading font-semibold text-sm text-slate-900 flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-[#E04F5F]" />
+              {editingPatientId ? "Edit Patient Details" : "New Patient Registration"}
+            </h2>
+            {editingPatientId && (
+              <button
+                type="button"
+                onClick={cancelEditPatient}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
           <input
             type="text"
             required
@@ -170,7 +222,11 @@ export default function PatientsClient({
             disabled={saving}
             className="w-full bg-[#1B3B7B] hover:bg-[#102654] text-white py-2.5 rounded-xl text-sm font-semibold transition-colors"
           >
-            {saving ? "Registering..." : "Register & Generate UHID"}
+            {saving
+              ? "Saving..."
+              : editingPatientId
+                ? "Save Patient Changes"
+                : "Register & Generate UHID"}
           </button>
         </form>
 
@@ -245,6 +301,14 @@ export default function PatientsClient({
                         >
                           OPD Token <ArrowRight className="w-3 h-3" />
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => startEditPatient(p)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                          title="Edit Patient Details"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
                         {isAdmin && (
                           <button
                             type="button"

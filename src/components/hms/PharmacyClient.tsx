@@ -223,6 +223,22 @@ export default function PharmacyClient({ initialItems, rxTokens = [] }: Props) {
                 <pre className="text-xs font-mono text-slate-800 bg-white border border-slate-200 rounded-lg p-2.5 whitespace-pre-wrap">
                   {t.prescription}
                 </pre>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSalePatient(t.patientName);
+                      setSalePhone(t.phone);
+                      if (items.length > 0 && saleLines.length === 0) {
+                        setSaleLines([{ itemId: items[0].id, qty: 1 }]);
+                      }
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#1B3B7B] text-white hover:bg-[#102654]"
+                  >
+                    Load Patient into Sale →
+                  </button>
+                </div>
               </div>
             ))}
           </div>

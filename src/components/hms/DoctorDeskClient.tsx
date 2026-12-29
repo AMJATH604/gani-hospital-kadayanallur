@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Megaphone, Printer, CheckCircle2, HeartPulse, History, Sparkles } from "lucide-react";
+import { Megaphone, Printer, CheckCircle2, HeartPulse, History, Sparkles, Search } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 import type { HmsOpdToken } from "@/lib/hms-db";
@@ -53,6 +53,7 @@ export default function DoctorDeskClient({
   const [followUpDate, setFollowUpDate] = useState(activePatient?.followUpDate || "");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [queueSearch, setQueueSearch] = useState("");
   const [pastVisits, setPastVisits] = useState<
     Array<{ id: number; queueDate: string; doctorName: string; diagnosis: string; prescription: string }>
   >([]);
@@ -150,8 +151,17 @@ export default function DoctorDeskClient({
     }
   };
 
-  const waitingList = doctorTokens.filter((t) => t.status === "waiting");
-  const completedList = doctorTokens.filter((t) => t.status === "completed");
+  const matchesQueueSearch = (t: HmsOpdToken) => {
+    if (!queueSearch.trim()) return true;
+    const q = queueSearch.toLowerCase();
+    return (
+      t.patientName.toLowerCase().includes(q) ||
+      t.tokenCode.toLowerCase().includes(q) ||
+      t.phone.toLowerCase().includes(q)
+    );
+  };
+  const waitingList = doctorTokens.filter((t) => t.status === "waiting" && matchesQueueSearch(t));
+  const completedList = doctorTokens.filter((t) => t.status === "completed" && matchesQueueSearch(t));
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -205,10 +215,20 @@ export default function DoctorDeskClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Waiting Queue Column */}
         <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 overflow-hidden h-fit print:hidden">
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div className="px-4 py-3 border-b border-slate-100 space-y-2">
+            <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
               Waiting Queue ({waitingList.length})
             </span>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={queueSearch}
+                onChange={(e) => setQueueSearch(e.target.value)}
+                placeholder="Search name, token, phone..."
+                className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#1B3B7B]"
+              />
+            </div>
           </div>
           <div className="divide-y divide-slate-100">
             {waitingList.length === 0 ? (

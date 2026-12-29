@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BedDouble, CheckCircle2, Sparkles, FileText, Activity, Receipt } from "lucide-react";
+import { BedDouble, CheckCircle2, Sparkles, FileText, Activity, Receipt, ArrowRightLeft } from "lucide-react";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsBed, HmsIpdLog } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
@@ -24,6 +24,27 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
 
   // IPD Ward Rounds & Sugar/BP Chart state
   const [chartBed, setChartBed] = useState<HmsBed | null>(null);
+  const [transferFromBed, setTransferFromBed] = useState<HmsBed | null>(null);
+  const [transferToId, setTransferToId] = useState<string>("");
+
+  const availableBeds = beds.filter((b) => b.status === "available");
+
+  const handleTransferBed = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!transferFromBed || !transferToId) return;
+    setBusy(true);
+    try {
+      const { transferHmsBed, getHmsBeds } = await import("@/app/hms/phase2-actions");
+      const res = await transferHmsBed(transferFromBed.id, Number(transferToId));
+      if (res.success) {
+        setTransferFromBed(null);
+        setTransferToId("");
+        setBeds(await getHmsBeds());
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
   const [chartLogs, setChartLogs] = useState<HmsIpdLog[]>([]);
   const [logBp, setLogBp] = useState("");
   const [logSugar, setLogSugar] = useState("");
@@ -200,6 +221,53 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
       )}
 
       {/* Wards Grid */}
+      {transferFromBed && (
+        <form
+          onSubmit={handleTransferBed}
+          className="bg-white rounded-2xl border-2 border-[#E04F5F] p-5 flex flex-wrap items-center justify-between gap-3 shadow-md"
+        >
+          <div className="text-xs sm:text-sm">
+            <p className="font-bold text-[#102654]">
+              Transfer {transferFromBed.patientName} from {transferFromBed.bedNumber}
+            </p>
+            <p className="text-xs text-slate-500">
+              Moves patient details to selected available bed and marks {transferFromBed.bedNumber} for cleaning.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              required
+              value={transferToId}
+              onChange={(e) => setTransferToId(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+            >
+              {availableBeds.length === 0 ? (
+                <option value="">No available beds</option>
+              ) : (
+                availableBeds.map((ab) => (
+                  <option key={ab.id} value={ab.id}>
+                    {ab.wardName} · {ab.bedNumber}
+                  </option>
+                ))
+              )}
+            </select>
+            <button
+              type="submit"
+              disabled={busy || availableBeds.length === 0}
+              className="px-4 py-2 rounded-xl bg-[#E04F5F] text-white text-xs font-semibold disabled:opacity-50"
+            >
+              Confirm Transfer
+            </button>
+            <button
+              type="button"
+              onClick={() => setTransferFromBed(null)}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
       <div className="space-y-6">
         {wardOrder.map((ward) => {
           const wardBeds = beds.filter((b) => b.wardName === ward);
@@ -286,6 +354,16 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
                           >
                             <Receipt className="w-3 h-3" /> Bill
                           </Link>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTransferFromBed(bed);
+                              setTransferToId(availableBeds[0] ? String(availableBeds[0].id) : "");
+                            }}
+                            className="w-full py-1 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 inline-flex items-center justify-center gap-1"
+                          >
+                            <ArrowRightLeft className="w-3 h-3" /> Transfer
+                          </button>
                           <button
                             type="button"
                             disabled={busy}

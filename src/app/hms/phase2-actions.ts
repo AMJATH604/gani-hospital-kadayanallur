@@ -456,3 +456,66 @@ export async function addIpdLog(input: {
   );
   return { success: true };
 }
+
+export async function updateHmsPatient(input: {
+  id: number;
+  fullName: string;
+  phone: string;
+  age?: number;
+  gender?: string;
+  bloodGroup?: string;
+  address?: string;
+}): Promise<{ success: boolean }> {
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  await pool.query(
+    `UPDATE hms_patients
+     SET full_name = $1, phone = $2, age = $3, gender = $4, blood_group = $5, address = $6
+     WHERE id = $7`,
+    [
+      input.fullName.trim(),
+      input.phone.trim(),
+      input.age || null,
+      input.gender || null,
+      input.bloodGroup || null,
+      input.address || null,
+      input.id,
+    ]
+  );
+  return { success: true };
+}
+
+export async function transferHmsBed(
+  fromBedId: number,
+  toBedId: number
+): Promise<{ success: boolean; error?: string }> {
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const fromRes = await pool.query("SELECT * FROM hms_beds WHERE id = $1", [fromBedId]);
+  const toRes = await pool.query("SELECT * FROM hms_beds WHERE id = $1", [toBedId]);
+  const fromBed = fromRes.rows[0];
+  const toBed = toRes.rows[0];
+  if (!fromBed || !toBed || toBed.status !== "available") {
+    return { success: false, error: "Target bed is not available." };
+  }
+
+  await pool.query(
+    `UPDATE hms_beds
+     SET status = 'occupied', patient_name = $1, patient_phone = $2, doctor_name = $3, admitted_at = $4
+     WHERE id = $5`,
+    [
+      fromBed.patient_name,
+      fromBed.patient_phone,
+      fromBed.doctor_name,
+      fromBed.admitted_at || new Date().toISOString(),
+      toBedId,
+    ]
+  );
+  await pool.query(
+    `UPDATE hms_beds
+     SET status = 'cleaning', patient_name = '', patient_phone = '', doctor_name = '', admitted_at = NULL
+     WHERE id = $1`,
+    [fromBedId]
+  );
+  return { success: true };
+}

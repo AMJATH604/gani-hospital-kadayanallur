@@ -164,6 +164,27 @@ export default function BillingClient({
               <option value="card">Card</option>
             </select>
           </div>
+          {/* Quick Service Presets */}
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { label: "OPD Consultation", amount: "300" },
+              { label: "CBC Lab Test", amount: "350" },
+              { label: "USG Scan", amount: "800" },
+              { label: "AC Room (1 Day)", amount: "2000" },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() =>
+                  setLineItems((prev) => [...prev, { label: preset.label, amount: preset.amount }])
+                }
+                className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-[#1B3B7B] hover:text-white text-[11px] font-semibold text-slate-700 transition-colors"
+              >
+                + {preset.label} ₹{preset.amount}
+              </button>
+            ))}
+          </div>
+
           {/* Multi-Item Line Builder */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
