@@ -388,43 +388,44 @@ export default function DischargeClient({
               value={admissionDate}
               onChange={(e) => setAdmissionDate(e.target.value)}
               title="Admission Date"
-              className="px-3 py-2 text-sm border border-slate-200 rounded-xl"
+              className="w-full min-w-0 px-3 py-2 text-sm border border-slate-200 rounded-xl"
             />
-            <div className="flex gap-2">
-              <input
-                type="date"
-                value={dischargeDate}
-                onChange={(e) => setDischargeDate(e.target.value)}
-                title="Discharge Date"
-                className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-xl"
-              />
-              <select
-                value={dischargeType}
-                onChange={(e) => setDischargeType(e.target.value as "Recovered" | "Referred" | "LAMA")}
-                className="px-2.5 py-2 text-xs border border-slate-200 rounded-xl bg-white"
-              >
-                <option value="Recovered">Recovered</option>
-                <option value="Referred">Referred</option>
-                <option value="LAMA">LAMA</option>
-              </select>
-            </div>
+            <input
+              type="date"
+              value={dischargeDate}
+              onChange={(e) => setDischargeDate(e.target.value)}
+              title="Discharge Date"
+              className="w-full min-w-0 px-3 py-2 text-sm border border-slate-200 rounded-xl"
+            />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <input
               type="text"
               placeholder="Chief Complaints at Admission"
               value={chiefComplaints}
               onChange={(e) => setChiefComplaints(e.target.value)}
-              className="px-3 py-2 text-sm border border-slate-200 rounded-xl"
+              className="w-full min-w-0 px-3 py-2 text-sm border border-slate-200 rounded-xl"
             />
             <input
               type="text"
               placeholder="Final Diagnosis"
               value={finalDiagnosis}
               onChange={(e) => setFinalDiagnosis(e.target.value)}
-              className="px-3 py-2 text-sm border border-slate-200 rounded-xl"
+              className="w-full min-w-0 px-3 py-2 text-sm border border-slate-200 rounded-xl"
             />
+            <select
+              value={dischargeType}
+              onChange={(e) => setDischargeType(e.target.value as "Recovered" | "Referred" | "LAMA")}
+              className="w-full min-w-0 px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+            >
+              <option value="Recovered">Outcome: Recovered</option>
+              <option value="Referred">Outcome: Referred</option>
+              <option value="LAMA">Outcome: LAMA</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <textarea
               rows={2}
               placeholder="Procedures / Delivery / Surgery Details"
