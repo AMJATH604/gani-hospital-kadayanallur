@@ -28,6 +28,8 @@ export async function getHmsLabReports(phoneFilter?: string): Promise<HmsLabRepo
     category: String(r.category) as "lab" | "radiology",
     orderedBy: String(r.ordered_by || ""),
     resultSummary: String(r.result_summary || ""),
+    attachmentUrl: r.attachment_url ? String(r.attachment_url) : undefined,
+    attachmentName: r.attachment_name ? String(r.attachment_name) : undefined,
     status: String(r.status) as "pending" | "ready",
     createdAt: r.created_at ? new Date(String(r.created_at)).toISOString() : "",
   }));

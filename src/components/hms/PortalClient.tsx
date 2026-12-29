@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Phone,
   CheckCircle2,
+  ExternalLink,
 } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
 import type {
@@ -162,6 +163,16 @@ export default function PortalClient({
                     >
                       {rep.status === "ready" ? "Ready" : "Pending"}
                     </span>
+                    {rep.attachmentUrl && (
+                      <a
+                        href={rep.attachmentUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1B3B7B] hover:bg-[#102654] text-white text-xs font-semibold"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> View File
+                      </a>
+                    )}
                     {rep.status === "ready" && (
                       <button
                         type="button"

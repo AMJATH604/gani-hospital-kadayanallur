@@ -140,6 +140,8 @@ export interface HmsLabReport {
   category: "lab" | "radiology";
   orderedBy: string;
   resultSummary: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
   status: "pending" | "ready";
   createdAt: string;
 }
@@ -426,6 +428,24 @@ export async function ensureHmsTables(): Promise<void> {
       clinical_notes TEXT DEFAULT '',
       next_check_at VARCHAR(64) DEFAULT '',
       recorded_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    ALTER TABLE hms_lab_reports ADD COLUMN IF NOT EXISTS attachment_url TEXT DEFAULT '';
+  `);
+  await pool.query(`
+    ALTER TABLE hms_lab_reports ADD COLUMN IF NOT EXISTS attachment_name VARCHAR(255) DEFAULT '';
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS hms_lab_attachments (
+      id SERIAL PRIMARY KEY,
+      report_id INTEGER,
+      file_name VARCHAR(255) NOT NULL,
+      mime_type VARCHAR(120) NOT NULL,
+      file_data BYTEA NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
 
