@@ -14,14 +14,93 @@ import {
   Trash2,
   Receipt,
   Printer,
+  FileEdit,
+  Sparkles,
+  X,
 } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
-import type { HmsLabReport } from "@/lib/hms-db";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
+import type { HmsLabReport } from "@/lib/hms-db";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 
 interface Props {
   initialReports: HmsLabReport[];
+}
+
+interface LabParamRow {
+  parameter: string;
+  value: string;
+  unit: string;
+  refRange: string;
+  flag: "Normal" | "High" | "Low";
+}
+
+const LAB_TEMPLATES: Record<string, LabParamRow[]> = {
+  CBC: [
+    { parameter: "Hemoglobin (Hb)", value: "", unit: "g/dL", refRange: "12.0 - 15.5", flag: "Normal" },
+    { parameter: "Total WBC Count", value: "", unit: "/cumm", refRange: "4,000 - 11,000", flag: "Normal" },
+    { parameter: "Platelet Count", value: "", unit: "lakhs/cumm", refRange: "1.5 - 4.5", flag: "Normal" },
+    { parameter: "RBC Count", value: "", unit: "mill/cumm", refRange: "4.0 - 5.5", flag: "Normal" },
+  ],
+  "Blood Sugar": [
+    { parameter: "Fasting Blood Sugar (FBS)", value: "", unit: "mg/dL", refRange: "70 - 100", flag: "Normal" },
+    { parameter: "Post-Prandial (PPBS)", value: "", unit: "mg/dL", refRange: "70 - 140", flag: "Normal" },
+    { parameter: "HbA1c", value: "", unit: "%", refRange: "4.0 - 5.6", flag: "Normal" },
+  ],
+  LFT: [
+    { parameter: "Total Bilirubin", value: "", unit: "mg/dL", refRange: "0.2 - 1.2", flag: "Normal" },
+    { parameter: "SGOT (AST)", value: "", unit: "U/L", refRange: "5 - 40", flag: "Normal" },
+    { parameter: "SGPT (ALT)", value: "", unit: "U/L", refRange: "5 - 40", flag: "Normal" },
+    { parameter: "Alkaline Phosphatase", value: "", unit: "U/L", refRange: "44 - 147", flag: "Normal" },
+  ],
+  RFT: [
+    { parameter: "Blood Urea", value: "", unit: "mg/dL", refRange: "15 - 40", flag: "Normal" },
+    { parameter: "Serum Creatinine", value: "", unit: "mg/dL", refRange: "0.6 - 1.2", flag: "Normal" },
+    { parameter: "Serum Uric Acid", value: "", unit: "mg/dL", refRange: "3.5 - 7.2", flag: "Normal" },
+  ],
+  Thyroid: [
+    { parameter: "TSH", value: "", unit: "µIU/mL", refRange: "0.4 - 4.2", flag: "Normal" },
+    { parameter: "Free T3", value: "", unit: "pg/mL", refRange: "2.3 - 4.2", flag: "Normal" },
+    { parameter: "Free T4", value: "", unit: "ng/dL", refRange: "0.8 - 1.8", flag: "Normal" },
+  ],
+  "Urine Routine": [
+    { parameter: "Urine Albumin / Protein", value: "Nil", unit: "", refRange: "Nil", flag: "Normal" },
+    { parameter: "Urine Sugar", value: "Nil", unit: "", refRange: "Nil", flag: "Normal" },
+    { parameter: "Pus Cells", value: "", unit: "/HPF", refRange: "0 - 5", flag: "Normal" },
+  ],
+};
+
+const SCAN_TEMPLATES: Record<string, string> = {
+  "ANC Growth Scan":
+    "FINDINGS:\nSingle live intrauterine fetus in cephalic presentation.\nFetal cardiac activity regular (FHR: 142 bpm).\nPlacenta: Anterior, Grade II maturity, away from internal os.\nAmniotic Fluid Index (AFI): Adequate.\n\nIMPRESSION:\nSingle live fetus with normal interval growth and adequate liquor.",
+  "Obstetric Doppler":
+    "FINDINGS:\nUmbilical Artery S/D ratio & PI within normal limits.\nMiddle Cerebral Artery (MCA) Doppler normal.\nNo evidence of uteroplacental insufficiency.\n\nIMPRESSION:\nNormal feto-placental Doppler study.",
+  "Abdomen & Pelvis USG":
+    "FINDINGS:\nLiver: Normal in size and echotexture. No focal lesion.\nGallbladder: Well distended, no calculi.\nKidneys: Bilateral kidneys normal in size and corticomedullary differentiation. No hydronephrosis or calculus.\nUrinary Bladder: Normal.\n\nIMPRESSION:\nNormal Ultrasonography of Abdomen & Pelvis.",
+  "Chest X-Ray":
+    "FINDINGS:\nBoth lung fields appear clear.\nCardiothoracic ratio within normal limits.\nBoth costophrenic angles are clear.\n\nIMPRESSION:\nNormal Chest Radiograph (PA View).",
+};
+
+function parseStructuredLabLines(summary: string): LabParamRow[] | null {
+  const lines = summary
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const parsed: LabParamRow[] = [];
+  const regex = /^(.+?):\s*(.+?)\s*\[Ref:\s*(.*?)\]\s*\((Normal|High|Low)\)$/i;
+
+  for (const line of lines) {
+    const m = line.match(regex);
+    if (!m) return null;
+    parsed.push({
+      parameter: m[1].trim(),
+      value: m[2].trim(),
+      unit: "",
+      refRange: m[3].trim(),
+      flag: (m[4].charAt(0).toUpperCase() + m[4].slice(1).toLowerCase()) as LabParamRow["flag"],
+    });
+  }
+  return parsed.length > 0 ? parsed : null;
 }
 
 export default function LabRadiologyClient({ initialReports }: Props) {
@@ -39,8 +118,10 @@ export default function LabRadiologyClient({ initialReports }: Props) {
   const [category, setCategory] = useState<"lab" | "radiology">("lab");
   const [orderedBy, setOrderedBy] = useState<string>(INITIAL_DOCTORS[0]?.name ?? "Dr. Baseera Banu");
 
-  // Draft result text per report id
-  const [resultDrafts, setResultDrafts] = useState<Record<number, string>>({});
+  // Result Entry Modal state
+  const [activeReport, setActiveReport] = useState<HmsLabReport | null>(null);
+  const [paramRows, setParamRows] = useState<LabParamRow[]>([]);
+  const [scanText, setScanText] = useState("");
   const [selectedPrintReport, setSelectedPrintReport] = useState<HmsLabReport | null>(null);
 
   const filtered = reports.filter((r) => {
@@ -58,6 +139,32 @@ export default function LabRadiologyClient({ initialReports }: Props) {
 
   const pendingCount = reports.filter((r) => r.status === "pending").length;
   const readyCount = reports.filter((r) => r.status === "ready").length;
+
+  function openResultModal(item: HmsLabReport) {
+    setActiveReport(item);
+    if (item.category === "radiology") {
+      setScanText(item.resultSummary || "");
+      setParamRows([]);
+    } else {
+      const existingParsed = item.resultSummary
+        ? parseStructuredLabLines(item.resultSummary)
+        : null;
+      if (existingParsed) {
+        setParamRows(existingParsed);
+        setScanText("");
+      } else if (item.resultSummary) {
+        setParamRows([
+          { parameter: item.testName, value: item.resultSummary, unit: "", refRange: "—", flag: "Normal" },
+        ]);
+        setScanText("");
+      } else {
+        setParamRows([
+          { parameter: item.testName, value: "", unit: "", refRange: "", flag: "Normal" },
+        ]);
+        setScanText("");
+      }
+    }
+  }
 
   async function handleCreateOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -85,17 +192,36 @@ export default function LabRadiologyClient({ initialReports }: Props) {
     }
   }
 
-  async function handlePublish(id: number) {
-    const summary = (resultDrafts[id] ?? "").trim();
-    if (!summary) return;
-    setBusyId(id);
+  async function handlePublishFromModal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeReport) return;
+
+    let finalSummary = "";
+    if (activeReport.category === "radiology") {
+      finalSummary = scanText.trim();
+    } else {
+      const validRows = paramRows.filter((r) => r.parameter.trim() && r.value.trim());
+      if (validRows.length === 0) return;
+      finalSummary = validRows
+        .map((r) => {
+          const valWithUnit = r.unit.trim() ? `${r.value.trim()} ${r.unit.trim()}` : r.value.trim();
+          return `${r.parameter.trim()}: ${valWithUnit} [Ref: ${r.refRange.trim() || "—"}] (${r.flag})`;
+        })
+        .join("\n");
+    }
+
+    if (!finalSummary) return;
+    setBusyId(activeReport.id);
     try {
       const { publishLabResult, getHmsLabReports } = await import(
         "@/app/hms/phase3-actions"
       );
-      await publishLabResult(id, summary);
+      await publishLabResult(activeReport.id, finalSummary);
       const fresh = await getHmsLabReports();
       setReports(fresh);
+      const updated = fresh.find((f) => f.id === activeReport.id) || null;
+      if (updated) setSelectedPrintReport(updated);
+      setActiveReport(null);
       router.refresh();
     } finally {
       setBusyId(null);
@@ -118,16 +244,20 @@ export default function LabRadiologyClient({ initialReports }: Props) {
     }
   }
 
+  const structuredPrintRows = selectedPrintReport
+    ? parseStructuredLabLines(selectedPrintReport.resultSummary)
+    : null;
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="print:hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#102654]">
-            Laboratory & Radiology Worklist
+            Laboratory &amp; Radiology Worklist
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Order diagnostic tests, enter findings, and publish results directly to the Patient Portal.
+            Order diagnostic tests, enter structured parameters or scan findings, and publish verified reports.
           </p>
         </div>
         <div className="flex items-center gap-2.5 text-xs font-semibold">
@@ -264,7 +394,7 @@ export default function LabRadiologyClient({ initialReports }: Props) {
                 <th className="py-3.5 px-4">Test / Scan</th>
                 <th className="py-3.5 px-4">Ordered By</th>
                 <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 min-w-[280px]">Result Summary & Publish</th>
+                <th className="py-3.5 px-4 text-right">Result &amp; Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -329,41 +459,19 @@ export default function LabRadiologyClient({ initialReports }: Props) {
                       )}
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1">
-                          {item.status === "ready" ? (
-                            <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                              {item.resultSummary}
-                            </p>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="text"
-                                placeholder="Enter clinical result summary..."
-                                value={resultDrafts[item.id] ?? ""}
-                                onChange={(e) =>
-                                  setResultDrafts((prev) => ({
-                                    ...prev,
-                                    [item.id]: e.target.value,
-                                  }))
-                                }
-                                className="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1B3B7B]/20 focus:border-[#1B3B7B]"
-                              />
-                              <button
-                                type="button"
-                                disabled={
-                                  busyId === item.id ||
-                                  !(resultDrafts[item.id] ?? "").trim()
-                                }
-                                onClick={() => handlePublish(item.id)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#E04F5F] hover:bg-[#c93e4e] text-white text-xs font-semibold transition-colors disabled:opacity-40"
-                              >
-                                <Send className="w-3 h-3" />
-                                {busyId === item.id ? "Saving..." : "Publish"}
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                      <div className="flex items-center justify-end gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => openResultModal(item)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                            item.status === "ready"
+                              ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                              : "bg-[#E04F5F] hover:bg-[#c93e4e] text-white"
+                          }`}
+                        >
+                          <FileEdit className="w-3.5 h-3.5" />
+                          {item.status === "ready" ? "Edit Result" : "Enter Result"}
+                        </button>
                         <Link
                           href={`/hms/billing?${new URLSearchParams({
                             name: item.patientName,
@@ -372,10 +480,10 @@ export default function LabRadiologyClient({ initialReports }: Props) {
                             item: item.testName,
                             amount: item.category === "radiology" ? "800" : "350",
                           }).toString()}`}
-                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#1B3B7B]/10 hover:bg-[#1B3B7B] text-[#1B3B7B] hover:text-white text-[11px] font-semibold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1B3B7B]/10 hover:bg-[#1B3B7B] text-[#1B3B7B] hover:text-white text-xs font-semibold"
                           title="Send to Billing"
                         >
-                          <Receipt className="w-3 h-3" /> Bill
+                          <Receipt className="w-3.5 h-3.5" /> Bill
                         </Link>
                         {item.status === "ready" && (
                           <button
@@ -384,10 +492,10 @@ export default function LabRadiologyClient({ initialReports }: Props) {
                               setSelectedPrintReport(item);
                               setTimeout(() => window.print(), 100);
                             }}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 hover:border-[#1B3B7B] text-slate-700 text-[11px] font-semibold"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-[#1B3B7B] text-slate-700 text-xs font-semibold"
                             title="Print Official Lab Report"
                           >
-                            <Printer className="w-3 h-3" /> Print
+                            <Printer className="w-3.5 h-3.5" /> Print
                           </button>
                         )}
                         <button
@@ -408,6 +516,224 @@ export default function LabRadiologyClient({ initialReports }: Props) {
           </table>
         </div>
       </div>
+
+      {/* Result Entry Modal (Real Hospital Parameter & Scan Editor) */}
+      {activeReport && (
+        <div className="print:hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="w-full max-w-3xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 bg-[#102654] text-white flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold">
+                  {activeReport.testName} — Result Entry
+                </h3>
+                <p className="text-xs text-blue-200">
+                  Patient: {activeReport.patientName} ({activeReport.phone}) · Ordered by {activeReport.orderedBy}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveReport(null)}
+                className="p-1 text-white/70 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePublishFromModal} className="p-6 overflow-y-auto space-y-4">
+              {activeReport.category === "lab" ? (
+                <>
+                  {/* 1-Click Lab Templates */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1 mr-1">
+                      <Sparkles className="w-3.5 h-3.5 text-[#E04F5F]" /> Lab Templates:
+                    </span>
+                    {Object.entries(LAB_TEMPLATES).map(([name, rows]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => setParamRows(rows.map((r) => ({ ...r })))}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#1B3B7B] hover:text-white text-xs font-semibold text-slate-700 transition-colors"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Parameter Table */}
+                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-slate-500 uppercase text-[10px]">
+                        <tr>
+                          <th className="py-2 px-3">Parameter</th>
+                          <th className="py-2 px-3">Observed Value</th>
+                          <th className="py-2 px-3">Unit</th>
+                          <th className="py-2 px-3">Normal Range</th>
+                          <th className="py-2 px-3">Flag</th>
+                          <th className="py-2 px-2"></th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {paramRows.map((row, idx) => (
+                          <tr key={idx}>
+                            <td className="p-2">
+                              <input
+                                type="text"
+                                required
+                                value={row.parameter}
+                                onChange={(e) =>
+                                  setParamRows((prev) =>
+                                    prev.map((r, i) => (i === idx ? { ...r, parameter: e.target.value } : r))
+                                  )
+                                }
+                                className="w-full px-2 py-1.5 border border-slate-200 rounded-lg"
+                              />
+                            </td>
+                            <td className="p-2">
+                              <input
+                                type="text"
+                                required
+                                placeholder="Value"
+                                value={row.value}
+                                onChange={(e) =>
+                                  setParamRows((prev) =>
+                                    prev.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r))
+                                  )
+                                }
+                                className="w-full px-2 py-1.5 border border-slate-200 rounded-lg font-semibold"
+                              />
+                            </td>
+                            <td className="p-2">
+                              <input
+                                type="text"
+                                placeholder="g/dL"
+                                value={row.unit}
+                                onChange={(e) =>
+                                  setParamRows((prev) =>
+                                    prev.map((r, i) => (i === idx ? { ...r, unit: e.target.value } : r))
+                                  )
+                                }
+                                className="w-20 px-2 py-1.5 border border-slate-200 rounded-lg"
+                              />
+                            </td>
+                            <td className="p-2">
+                              <input
+                                type="text"
+                                placeholder="12.0 - 15.5"
+                                value={row.refRange}
+                                onChange={(e) =>
+                                  setParamRows((prev) =>
+                                    prev.map((r, i) => (i === idx ? { ...r, refRange: e.target.value } : r))
+                                  )
+                                }
+                                className="w-28 px-2 py-1.5 border border-slate-200 rounded-lg"
+                              />
+                            </td>
+                            <td className="p-2">
+                              <select
+                                value={row.flag}
+                                onChange={(e) =>
+                                  setParamRows((prev) =>
+                                    prev.map((r, i) =>
+                                      i === idx ? { ...r, flag: e.target.value as LabParamRow["flag"] } : r
+                                    )
+                                  )
+                                }
+                                className={`px-2 py-1.5 border rounded-lg font-semibold ${
+                                  row.flag === "High"
+                                    ? "bg-rose-50 border-rose-200 text-[#E04F5F]"
+                                    : row.flag === "Low"
+                                      ? "bg-amber-50 border-amber-200 text-amber-700"
+                                      : "bg-white border-slate-200 text-emerald-700"
+                                }`}
+                              >
+                                <option value="Normal">Normal</option>
+                                <option value="High">High</option>
+                                <option value="Low">Low</option>
+                              </select>
+                            </td>
+                            <td className="p-2">
+                              {paramRows.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setParamRows((prev) => prev.filter((_, i) => i !== idx))
+                                  }
+                                  className="p-1 text-[#E04F5F]"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setParamRows((prev) => [
+                        ...prev,
+                        { parameter: "", value: "", unit: "", refRange: "", flag: "Normal" },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B3B7B] hover:underline"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Parameter Row
+                  </button>
+                </>
+              ) : (
+                <>
+                  {/* 1-Click Scan Templates */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1 mr-1">
+                      <Sparkles className="w-3.5 h-3.5 text-[#E04F5F]" /> Scan Templates:
+                    </span>
+                    {Object.entries(SCAN_TEMPLATES).map(([name, text]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => setScanText(text)}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#1B3B7B] hover:text-white text-xs font-semibold text-slate-700 transition-colors"
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+
+                  <textarea
+                    rows={9}
+                    required
+                    placeholder="Enter Ultrasound / Radiology Findings & Impression..."
+                    value={scanText}
+                    onChange={(e) => setScanText(e.target.value)}
+                    className="w-full px-3.5 py-3 text-sm leading-relaxed border border-slate-200 rounded-xl focus:outline-none focus:border-[#1B3B7B]"
+                  />
+                </>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setActiveReport(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyId === activeReport.id}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#E04F5F] hover:bg-[#c93e4e] text-white text-xs font-semibold disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {busyId === activeReport.id ? "Publishing..." : "Verify & Publish Report"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Printable Official Medical Lab / Radiology Report */}
       {selectedPrintReport && (
@@ -465,14 +791,49 @@ export default function LabRadiologyClient({ initialReports }: Props) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-5 space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#1B3B7B]">
-              Clinical Findings / Result Summary
-            </p>
-            <p className="text-base leading-relaxed font-medium text-slate-900 whitespace-pre-wrap">
-              {selectedPrintReport.resultSummary}
-            </p>
-          </div>
+          {structuredPrintRows ? (
+            <table className="w-full text-sm border border-slate-200 rounded-xl overflow-hidden">
+              <thead className="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider">
+                <tr>
+                  <th className="py-2.5 px-4 text-left border-b">Test Parameter</th>
+                  <th className="py-2.5 px-4 text-left border-b">Observed Value</th>
+                  <th className="py-2.5 px-4 text-left border-b">Reference Range</th>
+                  <th className="py-2.5 px-4 text-left border-b">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {structuredPrintRows.map((row, idx) => (
+                  <tr key={idx}>
+                    <td className="py-2.5 px-4 font-semibold text-slate-900">{row.parameter}</td>
+                    <td className="py-2.5 px-4 font-bold text-[#102654]">{row.value}</td>
+                    <td className="py-2.5 px-4 text-slate-600">{row.refRange}</td>
+                    <td className="py-2.5 px-4">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${
+                          row.flag === "High"
+                            ? "bg-rose-50 text-[#E04F5F]"
+                            : row.flag === "Low"
+                              ? "bg-amber-50 text-amber-700"
+                              : "bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        {row.flag}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="rounded-xl border border-slate-200 p-5 space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#1B3B7B]">
+                Clinical Findings / Result Summary
+              </p>
+              <p className="text-base leading-relaxed font-medium text-slate-900 whitespace-pre-wrap">
+                {selectedPrintReport.resultSummary}
+              </p>
+            </div>
+          )}
 
           <div className="flex items-end justify-between pt-8 text-xs text-slate-600">
             <p>Note: Correlate clinically with treating physician.</p>
