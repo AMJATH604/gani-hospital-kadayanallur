@@ -615,6 +615,20 @@ export async function getPatientPastVisits(
   }));
 }
 
+export async function getPatientAllConsultations(phone: string): Promise<HmsOpdToken[]> {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (digits.length < 6) return [];
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const res = await pool.query(
+    `SELECT * FROM hms_opd_tokens
+     WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $1
+     ORDER BY id DESC LIMIT 25`,
+    [digits]
+  );
+  return res.rows.map((r) => mapTokenRow(r as Record<string, unknown>));
+}
+
 export async function deleteOpdToken(
   tokenId: number
 ): Promise<{ success: boolean; error?: string }> {

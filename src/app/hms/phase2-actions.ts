@@ -519,3 +519,55 @@ export async function transferHmsBed(
   );
   return { success: true };
 }
+
+export async function getPatientProfileByPhone(phone: string): Promise<HmsPatient | null> {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (digits.length < 6) return null;
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const res = await pool.query(
+    `SELECT * FROM hms_patients
+     WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $1
+     ORDER BY id DESC LIMIT 1`,
+    [digits]
+  );
+  if (res.rows.length === 0) return null;
+  const r = res.rows[0];
+  return {
+    id: Number(r.id),
+    uhid: String(r.uhid),
+    fullName: String(r.full_name),
+    phone: String(r.phone),
+    age: r.age ? Number(r.age) : null,
+    gender: r.gender ? String(r.gender) : null,
+    bloodGroup: r.blood_group ? String(r.blood_group) : null,
+    address: r.address ? String(r.address) : null,
+    createdAt: r.created_at ? new Date(String(r.created_at)).toISOString() : "",
+  };
+}
+
+export async function getPatientInvoicesByPhone(phone: string): Promise<HmsInvoice[]> {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (digits.length < 6) return [];
+  await ensureHmsTables();
+  const pool = getHmsPool();
+  const res = await pool.query(
+    `SELECT * FROM hms_invoices
+     WHERE RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = $1
+     ORDER BY id DESC LIMIT 30`,
+    [digits]
+  );
+  return res.rows.map((r) => ({
+    id: Number(r.id),
+    invoiceNo: String(r.invoice_no),
+    patientName: String(r.patient_name),
+    phone: String(r.phone),
+    category: String(r.category || "OPD"),
+    items: (r.items_json as HmsInvoiceItem[]) || [],
+    totalAmount: Number(r.total_amount),
+    advancePaid: Number(r.advance_paid),
+    paymentMode: String(r.payment_mode || "upi") as HmsInvoice["paymentMode"],
+    status: String(r.status || "paid") as HmsInvoice["status"],
+    createdAt: r.created_at ? new Date(String(r.created_at)).toISOString() : "",
+  }));
+}
