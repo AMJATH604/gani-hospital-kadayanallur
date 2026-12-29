@@ -16,6 +16,7 @@ import { getHmsSession } from "@/lib/hms-auth";
 import {
   getTodayOpdTokens,
   getPatientAllConsultations,
+  getPatientNextWebsiteAppointment,
 } from "@/app/hms/actions";
 import {
   getPatientInvoicesByPhone,
@@ -23,7 +24,6 @@ import {
 } from "@/app/hms/phase2-actions";
 import { getHmsLabReports } from "@/app/hms/phase3-actions";
 import { getDischargeSummaries } from "@/app/hms/discharge-actions";
-import { trackAppointmentsByPhone } from "@/app/actions";
 import PortalClient from "@/components/hms/PortalClient";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function PatientPortalPage() {
   const uhid = session.uhid || "—";
 
   const [
-    trackedRes,
+    nextAppt,
     todayTokens,
     consultations,
     labReports,
@@ -46,7 +46,7 @@ export default async function PatientPortalPage() {
     dischargeSummaries,
     profile,
   ] = await Promise.all([
-    trackAppointmentsByPhone(patientPhone),
+    getPatientNextWebsiteAppointment(patientPhone),
     getTodayOpdTokens(),
     getPatientAllConsultations(patientPhone),
     getHmsLabReports(patientPhone),
@@ -61,7 +61,6 @@ export default async function PatientPortalPage() {
       patientPhone.replace(/\D/g, "").slice(-10)
   );
   const latestVisit = patientTokens[0];
-  const nextAppt = trackedRes.appointments[0];
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row print:block print:bg-white">

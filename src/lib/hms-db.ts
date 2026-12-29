@@ -235,6 +235,20 @@ export async function ensureHmsTables(): Promise<void> {
   if (tablesReady) return;
   const pool = getHmsPool();
 
+  const check = await pool.query(
+    `SELECT (
+      to_regclass('public.hms_staff') IS NOT NULL
+      AND to_regclass('public.hms_discharge_summaries') IS NOT NULL
+      AND to_regclass('public.hms_ipd_logs') IS NOT NULL
+      AND to_regclass('public.hms_expenses') IS NOT NULL
+      AND to_regclass('public.hms_lab_attachments') IS NOT NULL
+    ) AS ready`
+  );
+  if (check.rows[0]?.ready) {
+    tablesReady = true;
+    return;
+  }
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS hms_patients (
       id SERIAL PRIMARY KEY,

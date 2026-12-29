@@ -629,6 +629,49 @@ export async function getPatientAllConsultations(phone: string): Promise<HmsOpdT
   return res.rows.map((r) => mapTokenRow(r as Record<string, unknown>));
 }
 
+export async function getPatientNextWebsiteAppointment(phone: string): Promise<{
+  doctor: string;
+  department: string;
+  appointmentDate: string;
+  timeSlot: string;
+  status: string;
+} | null> {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (digits.length < 6) return null;
+  try {
+    const pool = getHmsPool();
+    const res = await pool.query(
+      `SELECT a.appointment_date, a.time_slot, a.status,
+              d.name AS doctor_name, dep.name AS department_name
+       FROM appointments a
+       LEFT JOIN doctors d ON a.doctor_id = d.id
+       LEFT JOIN departments dep ON a.department_id = dep.id
+       WHERE RIGHT(REGEXP_REPLACE(a.phone, '[^0-9]', '', 'g'), 10) = $1
+         AND a.status != 'cancelled'
+       ORDER BY a.appointment_date DESC, a.id DESC
+       LIMIT 1`,
+      [digits]
+    );
+    if (res.rows.length === 0) return null;
+    const r = res.rows[0];
+    return {
+      doctor: r.doctor_name ? String(r.doctor_name) : "Doctor",
+      department: r.department_name ? String(r.department_name) : "Consultation",
+      appointmentDate: r.appointment_date
+        ? new Date(String(r.appointment_date)).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : "—",
+      timeSlot: String(r.time_slot || "—"),
+      status: String(r.status || "pending"),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function deleteOpdToken(
   tokenId: number
 ): Promise<{ success: boolean; error?: string }> {
