@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Plus, AlertTriangle, CheckCircle2, UserCheck, RefreshCw, Search, Trash2, XCircle, Receipt } from "lucide-react";
+import { Plus, AlertTriangle, CheckCircle2, UserCheck, RefreshCw, Search, Trash2, XCircle, Receipt, Printer } from "lucide-react";
+import HospitalLogo from "@/components/shared/HospitalLogo";
 import { INITIAL_DOCTORS } from "@/lib/constants";
 import type { HmsOpdToken } from "@/lib/hms-db";
 
@@ -47,6 +48,7 @@ export default function FrontOfficeClient({
   const [isEmergency, setIsEmergency] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [printToken, setPrintToken] = useState<HmsOpdToken | null>(null);
 
   const handleLookupUhid = async () => {
     if (!lookupQuery.trim()) return;
@@ -154,7 +156,7 @@ export default function FrontOfficeClient({
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900">
             Front Office &amp; OPD Queue
@@ -179,7 +181,7 @@ export default function FrontOfficeClient({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="print:hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Walk-in Token Form */}
         <form
           onSubmit={handleIssueWalkIn}
@@ -371,7 +373,7 @@ export default function FrontOfficeClient({
       </div>
 
       {/* Live Token Queue Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div className="print:hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100">
           <h2 className="font-heading font-semibold text-sm text-slate-900">
             Today&apos;s OPD Token Queue ({tokens.length})
@@ -464,6 +466,17 @@ export default function FrontOfficeClient({
                         Skip
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrintToken(t);
+                        setTimeout(() => window.print(), 100);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded border border-slate-200 hover:border-[#1B3B7B] text-slate-700"
+                      title="Print OPD Token Slip"
+                    >
+                      <Printer className="w-3 h-3" /> Slip
+                    </button>
                     <Link
                       href={`/hms/billing?${new URLSearchParams({
                         name: t.patientName,
@@ -492,6 +505,42 @@ export default function FrontOfficeClient({
           </table>
         </div>
       </div>
+
+      {/* Printable OPD Token Slip */}
+      {printToken && (
+        <div className="hidden print:block max-w-sm mx-auto border-2 border-[#1B3B7B] rounded-2xl p-6 text-slate-900 space-y-4">
+          <div className="flex items-center gap-3 border-b border-slate-200 pb-3">
+            <HospitalLogo className="w-10 h-10 shrink-0" />
+            <div>
+              <h2 className="font-sans text-base font-bold text-[#1B3B7B]">GANI HOSPITAL</h2>
+              <p className="text-[11px] text-slate-600">Kadayanallur · Ph: 7695858677 / 04633-299300</p>
+            </div>
+          </div>
+          <div className="text-center py-2 bg-slate-50 rounded-xl border border-slate-200">
+            <p className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">OPD Token Number</p>
+            <p className="text-4xl font-bold text-[#1B3B7B] mt-1">{printToken.tokenCode}</p>
+            <p className="text-xs font-bold text-[#E04F5F] mt-1">Room: {printToken.roomLabel}</p>
+          </div>
+          <div className="space-y-1.5 text-sm">
+            <p><strong>Patient:</strong> {printToken.patientName}</p>
+            <p><strong>Mobile:</strong> {printToken.phone}</p>
+            <p><strong>Doctor:</strong> {printToken.doctorName}</p>
+            <p><strong>Department:</strong> {printToken.departmentName}</p>
+            {printToken.createdAt && (
+              <p className="text-xs text-slate-600 pt-1">
+                Issued: {new Date(printToken.createdAt).toLocaleString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

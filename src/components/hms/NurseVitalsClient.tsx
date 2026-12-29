@@ -1,8 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { HeartPulse, CheckCircle2 } from "lucide-react";
+import { HeartPulse, CheckCircle2, AlertTriangle } from "lucide-react";
 import type { HmsOpdToken, HmsVitals } from "@/lib/hms-db";
+
+function getVitalsAlerts(v?: HmsVitals): string[] {
+  if (!v) return [];
+  const alerts: string[] = [];
+  if (v.bp) {
+    const parts = v.bp.split("/").map((n) => parseInt(n.trim(), 10));
+    if (parts[0] >= 140 || parts[1] >= 90) alerts.push(`High BP (${v.bp})`);
+  }
+  if (v.temp) {
+    const t = parseFloat(v.temp);
+    if (!Number.isNaN(t) && t >= 100) alerts.push(`Fever (${v.temp})`);
+  }
+  if (v.spo2) {
+    const s = parseFloat(v.spo2);
+    if (!Number.isNaN(s) && s < 95) alerts.push(`Low SpO₂ (${v.spo2})`);
+  }
+  return alerts;
+}
 
 export default function NurseVitalsClient({
   initialTokens,
@@ -66,27 +84,41 @@ export default function NurseVitalsClient({
             Waiting &amp; Active Tokens
           </div>
           <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
-            {tokens.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => chooseToken(t)}
-                className={`w-full text-left px-4 py-3 flex items-center justify-between gap-2 transition-colors ${
-                  selected?.id === t.id ? "bg-[#1B3B7B]/5 border-l-4 border-[#1B3B7B]" : "hover:bg-slate-50"
-                }`}
-              >
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">
-                    <span className="text-[#1B3B7B] font-bold mr-2">{t.tokenCode}</span>
-                    {t.patientName}
-                  </p>
-                  <p className="text-xs text-slate-500">{t.doctorName}</p>
-                </div>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                  {t.vitals?.bp ? `BP ${t.vitals.bp}` : "No vitals"}
-                </span>
-              </button>
-            ))}
+            {tokens.map((t) => {
+              const alerts = getVitalsAlerts(t.vitals);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => chooseToken(t)}
+                  className={`w-full text-left px-4 py-3 flex items-center justify-between gap-2 transition-colors ${
+                    selected?.id === t.id ? "bg-[#1B3B7B]/5 border-l-4 border-[#1B3B7B]" : "hover:bg-slate-50"
+                  }`}
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      <span className="text-[#1B3B7B] font-bold mr-2">{t.tokenCode}</span>
+                      {t.patientName}
+                    </p>
+                    <p className="text-xs text-slate-500">{t.doctorName}</p>
+                    {alerts.length > 0 && (
+                      <p className="text-[10px] font-bold text-[#E04F5F] mt-0.5 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" /> {alerts.join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                  <span
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
+                      alerts.length > 0
+                        ? "bg-rose-50 text-[#E04F5F] border border-rose-200"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {t.vitals?.bp ? `BP ${t.vitals.bp}` : "No vitals"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

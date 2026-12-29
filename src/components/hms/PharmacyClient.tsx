@@ -96,6 +96,13 @@ export default function PharmacyClient({ initialItems, rxTokens = [] }: Props) {
   }, 0);
 
   const lowStockItems = items.filter((i) => i.stockQty <= i.reorderLevel);
+  const expiringSoonItems = items.filter((i) => {
+    if (!i.expiryDate) return false;
+    const exp = new Date(`${i.expiryDate}T00:00:00`).getTime();
+    if (Number.isNaN(exp)) return false;
+    const diffDays = (exp - Date.now()) / 86400000;
+    return diffDays <= 60;
+  });
 
   const filtered = items.filter((i) => {
     if (onlyLowStock && i.stockQty > i.reorderLevel) return false;
@@ -377,6 +384,21 @@ export default function PharmacyClient({ initialItems, rxTokens = [] }: Props) {
           >
             {onlyLowStock ? "Show All Items" : "Filter Low Stock"}
           </button>
+        </div>
+      )}
+
+      {/* Expiring Soon (< 60 Days) Banner */}
+      {expiringSoonItems.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-bold text-amber-950">
+              Expiring Soon / Expired (&le; 60 Days · {expiringSoonItems.length} items)
+            </p>
+            <p className="text-xs text-amber-800 mt-0.5">
+              {expiringSoonItems.map((i) => `${i.medicineName} (Exp: ${i.expiryDate})`).join(" • ")}
+            </p>
+          </div>
         </div>
       )}
 

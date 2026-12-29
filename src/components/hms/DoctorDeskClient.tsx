@@ -470,6 +470,20 @@ export default function DoctorDeskClient({
                   Save &amp; Complete Visit
                 </button>
               </div>
+
+              {/* Print Signature Footer */}
+              <div className="hidden print:flex items-end justify-between pt-10 mt-6 border-t border-slate-200 text-xs text-slate-700">
+                <div>
+                  <p className="font-semibold">
+                    {followUpDate ? `Next Follow-Up: ${followUpDate}` : "24/7 Emergency Helpline: 7695858677"}
+                  </p>
+                  <p className="text-slate-500">Gani Hospital, Main Bazaar Road, Kadayanallur</p>
+                </div>
+                <div className="text-center border-t border-slate-400 pt-1.5 px-6">
+                  <p className="font-bold text-slate-900">{activePatient.doctorName}</p>
+                  <p>Doctor&apos;s Signature</p>
+                </div>
+              </div>
             </>
           ) : (
             <p className="text-sm text-slate-500">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Receipt, Printer, CheckCircle2, Trash2, Plus } from "lucide-react";
+import { Receipt, Printer, CheckCircle2, Trash2, Plus, Search } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
 import PatientLookupBar from "@/components/hms/PatientLookupBar";
 import type { HmsInvoice } from "@/lib/hms-db";
@@ -37,6 +37,7 @@ export default function BillingClient({
     initialInvoices[0] || null
   );
   const [busy, setBusy] = useState(false);
+  const [billSearch, setBillSearch] = useState("");
 
   const reload = async () => {
     const { getHmsInvoices } = await import("@/app/hms/phase2-actions");
@@ -250,11 +251,33 @@ export default function BillingClient({
         <div className="lg:col-span-8 space-y-5 print:col-span-12">
           {/* Invoices List */}
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden print:hidden">
-            <div className="px-5 py-4 border-b border-slate-100 font-heading font-semibold text-sm text-slate-900">
-              Recent Bills &amp; Advances
+            <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <span className="font-heading font-semibold text-sm text-slate-900">
+                Recent Bills &amp; Advances
+              </span>
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={billSearch}
+                  onChange={(e) => setBillSearch(e.target.value)}
+                  placeholder="Search name, phone, INV..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#1B3B7B]"
+                />
+              </div>
             </div>
             <div className="divide-y divide-slate-100">
-              {invoices.map((inv) => {
+              {invoices
+                .filter((inv) => {
+                  if (!billSearch.trim()) return true;
+                  const q = billSearch.toLowerCase();
+                  return (
+                    inv.patientName.toLowerCase().includes(q) ||
+                    inv.phone.toLowerCase().includes(q) ||
+                    inv.invoiceNo.toLowerCase().includes(q)
+                  );
+                })
+                .map((inv) => {
                 const balance = Math.max(0, inv.totalAmount - inv.advancePaid);
                 return (
                   <div

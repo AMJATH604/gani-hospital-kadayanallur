@@ -242,6 +242,17 @@ export default function IpdWardsClient({ initialBeds }: { initialBeds: HmsBed[] 
                         <div>
                           <p className="font-semibold text-slate-800 truncate">{bed.patientName}</p>
                           <p className="text-[11px] text-slate-500 truncate">{bed.doctorName}</p>
+                          {bed.admittedAt && (
+                            <p className="text-[10px] font-bold text-[#1B3B7B] mt-0.5">
+                              Day{" "}
+                              {Math.max(
+                                1,
+                                Math.floor(
+                                  (Date.now() - new Date(bed.admittedAt).getTime()) / 86400000
+                                ) + 1
+                              )}
+                            </p>
+                          )}
                         </div>
                         <div className="space-y-1">
                           <button
