@@ -7,11 +7,11 @@ import {
   Clock,
   Stethoscope,
   ClipboardList,
-  LogOut,
   Home,
   UserCheck,
 } from "lucide-react";
 import HospitalLogo from "@/components/shared/HospitalLogo";
+import PortalSignOutButton from "@/components/hms/PortalSignOutButton";
 import { getHmsSession } from "@/lib/hms-auth";
 import {
   getTodayOpdTokens,
@@ -105,12 +105,7 @@ export default async function PatientPortalPage() {
             >
               <Phone className="w-4 h-4" /> 24/7 Emergency Call
             </a>
-            <Link
-              href="/hms/login"
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 text-xs font-medium"
-            >
-              <LogOut className="w-4 h-4" /> Sign Out / Switch
-            </Link>
+            <PortalSignOutButton />
           </nav>
         </div>
 
